@@ -146,7 +146,7 @@ Von Oliver getestet (2026-12-06): Denkpausen, "Andrin", Ruhe, keine erfundenen B
 Selbständig, ohne Stopp bis zum Schluss. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen. Ein Commit pro Punkt.
 Danach: einmal Olivers Test mit echter Stimme, dann Aufräumrunde und Abnahme (halbe Stunde Alltag mit Protokoll).
 - [x] 6j.0 Sicherung `D:\Jarvis-Sicherung\6j`, Commit-Regel in CLAUDE.md
-- [ ] 6j.1 GitHub: prüfen, ob es "jarvis" schon gibt (dann nichts tun, Oliver entscheidet), sonst anlegen und hochladen
+- [x] 6j.1 GitHub: "Rivale07/jarvis" gibt es (privat, leer, von Claudes abgebrochenem Befehl um 22:39 angelegt, nichts hochgeladen, keine Verbindung eingerichtet). Nach Vorgabe nichts hochgeladen. **Oliver entscheidet.** Daneben öffentlich "Personal_AI_Asisstant" vom 2026-05-04 (leeres Gerüst, keine Schlüssel)
 - [ ] 6j.2 `privat/persona.md`: die vier freigegebenen Änderungen (einmalige Ausnahme), "Kein Gute Frage" aus `verhalten.md`
 - [ ] 6j.3 Desktop Verknüpfung nicht mehr anlegen (Entscheidung)
 - [ ] 6j.4 "Wo warst du stehen geblieben": Nicht-Gesprochenes nicht als gesagt im Verlauf (an der Wurzel) oder offene Abbruch-Hinweise gehen direkt an Sonnet. 5 von 5 grün, Zeit messen
