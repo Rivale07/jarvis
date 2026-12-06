@@ -15,7 +15,7 @@ Gehirn: Claude Code Headless über das Abo. Sprache: nur lokal, keine Cloud Dien
 - Neue Entscheidung getroffen: Eintrag in `docs/entscheidungen.md`.
 
 ## Arbeitsweise
-- git (seit 2026-12-06, auf Olivers Wunsch): Claude Code bedient git selbst, Oliver nie. Programm: `werkzeuge_extern\git\cmd\git.exe` (tragbar, nicht im Repo). Einstellungen nur mit `--local`, nie `--global`. Ein Commit pro abgeschlossene Änderung, Nachricht auf Deutsch und verständlich. Vor jedem Commit prüfen, dass nichts aus `privat\`, keine Logs und keine Zugangsdaten dabei sind. GitHub: privates Repository "jarvis".
+- git (seit 2026-12-06, auf Olivers Wunsch): Claude Code bedient git selbst, Oliver nie. Programm: `werkzeuge_extern\git\cmd\git.exe` (tragbar, nicht im Repo). Einstellungen nur mit `--local`, nie `--global`. Ein Commit pro abgeschlossenem Punkt, sobald er fertig ist, nicht gesammelt (Oliver will einzelne Änderungen zurückdrehen können, ab 2026-12-06). Nachricht auf Deutsch und verständlich. Vor jedem Commit prüfen, dass nichts aus `privat\`, keine Logs und keine Zugangsdaten dabei sind. GitHub: privates Repository "jarvis".
 - In kleinen Schritten arbeiten. Nach jedem Schritt stoppen.
 - Nach jedem Schritt eine kurze Zusammenfassung in einfachem Deutsch, ohne Fachbegriffe:
   1. was gemacht wurde

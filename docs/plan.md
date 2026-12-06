@@ -139,7 +139,22 @@ Selbständig, ohne Stopp bis zum Schluss. Bei "weiter": beim ersten nicht abgeha
 - [x] 6i.12 Schlusslauf mit `--teuer gedaechtnis`: 35 von 36 (rot nur die Abgabe bei "Wo warst du stehen geblieben", Antwort selbst richtig, siehe Kleinkram). Jarvis neu gestartet
 - [ ] 6i.13 GitHub Repository "jarvis": wartet auf Olivers einmalige Anmeldung (`scripts\github_anmelden.ps1`), dann lädt Claude hoch
 
-**Stand 6i: fertig bis auf GitHub. Wartet auf Olivers Tests (`docs/testliste.md`, Abschnitt 6i) und seine GitHub Anmeldung.**
+**Stand 6i: fertig bis auf GitHub (weiter in 6j.1).**
+
+Von Oliver getestet (2026-12-06): Denkpausen, "Andrin", Ruhe, keine erfundenen Befehlswörter ok. Aufgefallen: "Wo warst du stehen geblieben" nennt Nicht-Gehörtes, "merk dir das" über eine Antwort von Jarvis geht nicht.
+
+### 6j Neunte Runde (Auftrag vom 2026-12-06): Sprachteil fertig machen
+Selbständig, ohne Stopp bis zum Schluss. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen. Ein Commit pro Punkt.
+Danach: einmal Olivers Test mit echter Stimme, dann Aufräumrunde und Abnahme (halbe Stunde Alltag mit Protokoll).
+- [x] 6j.0 Sicherung `D:\Jarvis-Sicherung\6j`, Commit-Regel in CLAUDE.md
+- [ ] 6j.1 GitHub: prüfen, ob es "jarvis" schon gibt (dann nichts tun, Oliver entscheidet), sonst anlegen und hochladen
+- [ ] 6j.2 `privat/persona.md`: die vier freigegebenen Änderungen (einmalige Ausnahme), "Kein Gute Frage" aus `verhalten.md`
+- [ ] 6j.3 Desktop Verknüpfung nicht mehr anlegen (Entscheidung)
+- [ ] 6j.4 "Wo warst du stehen geblieben": Nicht-Gesprochenes nicht als gesagt im Verlauf (an der Wurzel) oder offene Abbruch-Hinweise gehen direkt an Sonnet. 5 von 5 grün, Zeit messen
+- [ ] 6j.5 "Merk dir das" über Jarvis' letzte gesprochene Antwort (als Daten markiert), Ablauffall, eingeschleuste Anweisung wird nie ausgeführt
+- [ ] 6j.6 Ablauffälle: "Jarvis, News?" / "Jarvis, Zeit?", "Faye Chavez", nach Stoppwort nichts sprechen, Merken 5 Mal ohne "notiert"
+- [ ] 6j.7 Kleinkram: Rom-Abgabe gestrichen
+- [ ] 6j.8 Schlusslauf mit `--teuer gedaechtnis`, Jarvis direkt neu starten (Tray und Mikro prüfen), GitHub nochmal hochladen
 
 - [x] **7. Aussprache: Wörterbuch mit Umschreibung oder Lautschrift, Thorsten bleibt**
   - [x] Wörterbuch `data/aussprache.txt`: pro Wort Umschreibung ("Huffman = Haffmen") oder Lautschrift ("Huffman = [[hˈafmən]]"), Anleitung oben in der Datei. Gilt nur für die Stimme
