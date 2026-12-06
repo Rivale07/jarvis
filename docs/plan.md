@@ -136,7 +136,10 @@ Selbständig, ohne Stopp bis zum Schluss. Bei "weiter": beim ersten nicht abgeha
 - [x] 6i.9 Erfundene Sätze verwerfen: Sprachfilter von faster-whisper (Whispers eigene Werte taugen bei diesem Modell nicht, siehe Entscheidungen)
 - [x] 6i.10 Fenster: zusammengeführte Frage als ein Eintrag, Ruhe ohne "(noch nichts gesagt)", Ereignisliste länger
 - [x] 6i.11 Kleinkram: "Wo warst du stehen geblieben" an Sonnet (3 von 3), `privat\memory` gelöscht
-- [ ] 6i.12 Schlusslauf mit `--teuer gedaechtnis`, GitHub Repository "jarvis", Zusammenfassung, dann STOPP
+- [x] 6i.12 Schlusslauf mit `--teuer gedaechtnis`: 35 von 36 (rot nur die Abgabe bei "Wo warst du stehen geblieben", Antwort selbst richtig, siehe Kleinkram). Jarvis neu gestartet
+- [ ] 6i.13 GitHub Repository "jarvis": wartet auf Olivers einmalige Anmeldung (`scripts\github_anmelden.ps1`), dann lädt Claude hoch
+
+**Stand 6i: fertig bis auf GitHub. Wartet auf Olivers Tests (`docs/testliste.md`, Abschnitt 6i) und seine GitHub Anmeldung.**
 
 - [x] **7. Aussprache: Wörterbuch mit Umschreibung oder Lautschrift, Thorsten bleibt**
   - [x] Wörterbuch `data/aussprache.txt`: pro Wort Umschreibung ("Huffman = Haffmen") oder Lautschrift ("Huffman = [[hˈafmən]]"), Anleitung oben in der Datei. Gilt nur für die Stimme
