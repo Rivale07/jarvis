@@ -274,15 +274,9 @@ def _hinweis_text(frage: str, gesprochen: list[str], angefangen: str | None, ung
     Bewusst als Hintergrund formuliert, nicht als Auftrag: Ein Hinweis, der wie eine Aufgabe
     klingt, fuehrte zu "Wo ich stehen geblieben bin: ..." und Angeboten weiterzumachen.
     """
+    # gehirn: seit 6j steht hier nichts mehr zur Abgabe. Solange ein Hinweis zu einer Sonnet-Antwort
+    # offen ist, antwortet Sonnet direkt (brain/wahl.py), Haiku sieht ihn nie.
     teile = [f'[Hintergrund zu deiner Antwort auf "{frage}": Sie wurde beim Vorlesen abgebrochen.']
-    if gehirn == "stark":
-        # 6h: Ohne Muster fuer "mach weiter" muss Haiku das selbst erkennen. Steht die Regel nur im
-        # Systemprompt, setzte er selbst fort und sprach dabei ueber diesen Hintergrund (Ablauftest).
-        # 6i: Auch Fragen zu dieser Antwort ("Wo warst du stehen geblieben?") an Sonnet: Haiku nannte dabei
-        # in etwa 2 von 9 Laeufen Teile, die nie zu hoeren waren.
-        teile.append("Diese Antwort kam vom starken Gehirn. Bist du das schnelle Gehirn und bezieht sich der "
-                     "Nutzer auf sie (sie soll weitergehen, oder er fragt, wo sie war oder was darin kam, egal "
-                     "wie gesagt), dann antwortest du nur mit [ABGABE] und sonst nichts.")
     if gesprochen:
         teile.append(f'Der Nutzer hat nur diesen Anfang gehört: "{" ".join(gesprochen)}"')
     if angefangen:
@@ -583,12 +577,9 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         # Das Gehirn liefert blockierend, darum in einem eigenen Faden.
         # Saetze gehen direkt von hier an den Vorleser, ohne Umweg.
         try:
-            vorspann = config.ABGABE_VORSPANN
-            if any(h.get("gehirn") == "stark" for h in mit):
-                # 6i: Eine abgebrochene Sonnet-Antwort ist offen (Zustand, keine Stichwortregel). Steht das
-                # nur im Hintergrund, beantwortete Haiku "Wo warst du stehen geblieben?" 3 von 3 Mal selbst.
-                vorspann += config.ABGABE_VORSPANN_OFFEN
-            erste = f"{vorspann}\n{frage}" if wahl.darf_abgeben else frage
+            # Ist eine abgebrochene Sonnet-Antwort offen, antwortet Sonnet direkt (wahl.py, 6j). Der
+            # Zusatz im Vorspann aus 6i ("antworte nur mit [ABGABE]") ist darum weg.
+            erste = f"{config.ABGABE_VORSPANN}\n{frage}" if wahl.darf_abgeben else frage
             art = lesen(brain.fragen(erste, wahl.modell), wahl.darf_abgeben)
             if art == "abgabe" and not abbruch.is_set():
                 abgeben()
@@ -805,7 +796,10 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                     await _senden("still")
                     return
 
-                wahl = waehlen(text, letzte_wahl, als_folge)
+                # Offener Hinweis zu einer abgebrochenen Sonnet-Antwort: dann antwortet Sonnet direkt (6j)
+                offen = next((h for h in _hinweise if h.get("gehirn") == "stark"), None)
+                wahl = waehlen(text, letzte_wahl, als_folge,
+                               unterbrochen=Wahl("stark", "unterbrochen") if offen else None)
                 await ereignis("gehirn", f"{wahl.modell.capitalize()} antwortet ({wahl.grund})")
                 ausgang = await _antworten(text, marken, wahl, eigene_worte=not meldung)
                 meldung = False

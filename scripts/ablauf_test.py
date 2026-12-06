@@ -261,7 +261,8 @@ async def fall_unterbrechen_reden(f: Fenster):
         and enthaelt(antworten[-1], "madrid")
     await _bis_wartet(f, m)
     return ok, (f"unterbrochen: {'ja' if u else 'NEIN'}, still nach {still_nach} s Sprache, "
-                f"erkannt {erkannt}, letzte Antwort {antworten[-1:]}")
+                f"erkannt {erkannt}, Gehirne {f.gehirne(m)}, letzte Antwort {antworten[-1:]} "
+                f"(erster Ton nach {d and d.get('gesamt')} s)")
 
 
 async def fall_geraeusch(f: Fenster):
@@ -535,10 +536,13 @@ async def fall_sonnet_unterbrechen(f: Fenster):
     zu_weit = sorted(_begriffe(ungehoert) - _begriffe(gehoert + " " + SAETZE["sonnet_tcp"] + " " + SAETZE["tcp_wo"])
                      & _begriffe(letzte[0]))
     ehrlich = len(zu_weit) <= 2
-    ok = u is not None and madrid and gehirne == ["Sonnet", "Haiku"] and weiss and ehrlich and gehirn_wo == ["Sonnet"]
+    # 6j: Solange die abgebrochene Sonnet-Antwort offen ist, antwortet Sonnet direkt, auch auf die
+    # kurze Zwischenfrage (Madrid). Vorher ["Sonnet", "Haiku"].
+    ok = u is not None and madrid and gehirne == ["Sonnet", "Sonnet"] and weiss and ehrlich and gehirn_wo == ["Sonnet"]
     return ok, (f"Unterbrochen mit 'Hey Jarvis' {'ja' if u else 'NEIN'} "
                 f"(gehört: {u and u['text'][-160:]!r}), erkannt {f.erkannt(m)}, Gehirne {gehirne}, "
-                f"Madrid {'ja' if madrid else 'NEIN'}, 'Wo warst du' beantwortet von {gehirn_wo}, "
+                f"Madrid {'ja' if madrid else 'NEIN'} (erster Ton nach {d and d.get('gesamt')} s), "
+                f"'Wo warst du' beantwortet von {gehirn_wo} (erster Ton nach {d2 and d2.get('gesamt')} s), "
                 f"'Wo warst du stehen geblieben': {letzte[0][:220]!r}, "
                 f"Begriffe aus dem nicht gehörten Teil: {zu_weit} "
                 f"{'(ok, höchstens 2)' if ehrlich else '(ZU VIELE: behauptet, weiter gewesen zu sein)'}")
@@ -581,7 +585,7 @@ async def fall_weiter(f: Fenster):
     fortsetzung = (f.antworten(m2) or [""])[0]
     gehoert = (u and u["text"] or "").replace(" ...", "")
     nicht_von_vorn = bool(fortsetzung) and fortsetzung[:40] != gehoert[:40]
-    # Seit 6h erkennt Haiku "mach weiter" selbst und gibt an Sonnet ab, weil Sonnet unterbrochen wurde
+    # Seit 6j antwortet Sonnet direkt, solange seine abgebrochene Antwort offen ist
     ok = u is not None and start is not None and gehirne == ["Sonnet", "Sonnet"] and nicht_von_vorn
     return ok, (f"gehört: {gehoert[-120:]!r}, erkannt {f.erkannt(m)}, Gehirne {gehirne}, "
                 f"Fortsetzung: {fortsetzung[:200]!r}")
@@ -1124,7 +1128,7 @@ FAELLE = {
     "fortsetzung": ("Denkpause nach einem Satz, weitergeredet: eine Frage", fall_fortsetzung, "UNTERBRECHEN_DURCH_REDEN"),
     "folgefrage": ("Folgefrage ohne Wake Word", fall_folgefrage, "FOLGEFRAGE_S"),
     "pause": ("Pausieren", fall_pause, None),
-    "sonnet_unterbrechen": ("Sonnet durch Reden unterbrechen, Haiku antwortet, danach Nachfrage",
+    "sonnet_unterbrechen": ("Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet",
                             fall_sonnet_unterbrechen, "UNTERBRECHEN_DURCH_REDEN"),
     "sonnet_stopp": ("Stoppwort am Anfang einer Sonnet Antwort", fall_sonnet_stopp, "UNTERBRECHEN_DURCH_REDEN"),
     "weiter": ("Hey Jarvis allein unterbricht Sonnet, dann Mach weiter", fall_weiter, None),

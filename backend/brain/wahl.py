@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from backend import config
 
 ABGABE_GRUND = "von Haiku abgegeben"
+OFFEN_GRUND = "abgebrochene Sonnet-Antwort offen"
 
 
 @dataclass
@@ -31,6 +32,13 @@ class Wahl:
 
 def waehlen(text: str, vorher: Wahl | None = None, folgefrage: bool = False,
             unterbrochen: Wahl | None = None) -> Wahl:
-    """Waehlt das Gehirn, das zuerst gefragt wird: immer das Standardgehirn, das abgeben darf.
-    Die Parameter bleiben fuer die Aufrufer, entscheiden aber nichts mehr."""
+    """Waehlt das Gehirn, das zuerst gefragt wird: das Standardgehirn, das abgeben darf.
+
+    Ausnahme (6j, ein Zustand, keine Stichwortregel): unterbrochen ist das Gehirn einer abgebrochenen
+    Antwort, deren Hinweis noch offen ist. War das das starke Gehirn, antwortet es direkt. Grund:
+    Claude hat seine ganze geschriebene Antwort im Verlauf, auch den nie gesprochenen Teil. Haiku nannte
+    bei "Wo warst du stehen geblieben?" daraus Dinge, die Oliver nie gehoert hat (wenn er nicht abgab).
+    text, vorher und folgefrage entscheiden nichts mehr."""
+    if unterbrochen is not None and unterbrochen.gehirn == "stark":
+        return Wahl("stark", OFFEN_GRUND)
     return Wahl(config.GEHIRN_STANDARD, "Standard", darf_abgeben=config.GEHIRN_STANDARD != "stark")
