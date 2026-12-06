@@ -2,6 +2,17 @@
 
 Kurz festhalten, was gewählt wurde und warum. Neueste oben.
 
+## 2026-12-06 Achte Runde (6i)
+
+| Thema | Entscheidung | Warum |
+|---|---|---|
+| Wer testet was | Sprachteil und Gedächtnis müssen einwandfrei laufen, bevor ein neuer Schritt kommt. Oliver testet nur echte Stimme, echtes Mikro und Gefühl, alles andere Claude im Ablauftest | Olivers Vorgabe |
+| git | Neues Repository in `D:\Jarvis`, Einstellungen nur lokal (Name "Oliver", Adresse `oliver@jarvis.local`, keine echte Adresse). git und gh tragbar in `werkzeuge_extern\` (MinGit 2.56.1.2, gh 2.106.1, Prüfsummen geprüft), nicht im Repo, nichts ausserhalb von `D:\Jarvis` installiert | git war nicht installiert. Tragbar braucht es keine Installation in C: |
+| Alter Verlauf | Ein altes `.git` vom 4. Mai 2026 (ein Gerüst-Commit, Verbindung zu einem früheren GitHub Repository) liegt jetzt in `D:\Jarvis-Sicherung\6i\alt-git-vom-2026-05-04`, nicht gelöscht | Sauberer Neuanfang, nichts Ungeprüftes aus dem alten Verlauf |
+| Was nicht ins Repo kommt | `privat\`, `.env`, Zugangsdaten, `.venv`, Logs und Protokoll, Modelle, Aufnahmen, Hörproben, Testordner, `werkzeuge_extern\` | Persönliches und Grosses bleibt draussen. `data\aussprache.txt` und `data\jarvis.ico` sind drin |
+| Persönliches in Doku und Tests | Vor dem ersten Commit ersetzt: Name eines Freundes durch "Mika", Beruf und Lehrjahr in alten Testergebnissen durch Platzhalter. Der Wohnort steht weiter als `WETTER_ORT` in `config.py` (Olivers Vorgabe) | Keine persönlichen Daten im Code |
+| `CLAUDE.md` | "Kein git" ersetzt durch die neue git Regel | Oliver will git jetzt ausdrücklich |
+
 ## 2026-12-03 Siebte Runde (6h): Bedeutung erkennt die KI, Fortsetzung, Wortschatz, Kleinkram
 
 | Thema | Entscheidung | Warum |

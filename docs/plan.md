@@ -30,6 +30,12 @@ Grundsätze (ab 2026-12-02):
    - das Wake Word (lokales Modell, hört dauernd mit, kann nicht über Claude laufen).
    Hinweise für Whisper (Namen, Befehlswörter) sind Wortschatz, keine Auslöser, die bleiben. Die Stoppwortliste
    bleibt nur als Abkürzung für ganz eindeutige Fälle ("Stopp", "Ruhe", "Sei still", "Halt").
+5. **Erst einwandfrei, dann weiter (ab 2026-12-06):** Sprachteil und Gedächtnis müssen einwandfrei laufen, bevor
+   ein neuer Schritt kommt. Oliver testet nur noch, was Claude nicht kann: seine echte Stimme, das echte Mikro
+   und wie es sich anfühlt. Alles andere prüft Claude selbst im Ablauftest. `docs/testliste.md` enthält darum
+   nur noch Punkte, für die es Olivers Stimme oder Gefühl braucht.
+6. **git (ab 2026-12-06):** Claude bedient git selbst, ein Commit pro abgeschlossene Änderung, Oliver nie.
+   `privat\` kommt nie ins Repository, dafür bleibt die Sicherung mit `scripts\sicherung.ps1`.
 
 ## Ziel für "gut genug"
 - Von 20 normalen Sätzen werden 19 richtig erkannt. Richtig heisst: die Bedeutung stimmt, auch wenn einzelne Wörter abweichen
@@ -112,7 +118,23 @@ Selbständig, ohne Stopp bis 6h.6. Bei "weiter": beim ersten nicht abgehakten Pu
 - [x] 6h.5 Kleinkram Liste abgearbeitet (ausser "Wo warst du stehen geblieben", siehe Kleinkram), Testregel angepasst (teure Fälle mit `--teuer`). Schlusslauf: 25 von 26 grün, davor mit Gedächtnis 31 von 32 (rot war jeweils ein Wackler, der danach einzeln grün war; "mach weiter" danach behoben und 3 von 3 grün)
 - [x] 6h.6 Vorschlag Schritt 9 in `docs/vorschlag_app.md`. **STOPP: Oliver entscheidet**
 
-**Stand 6h: fertig, wartet auf Olivers Tests (`docs/testliste.md`, Abschnitt 6h) und seine Entscheidung zu Schritt 9.**
+Von Oliver getestet (2026-12-06): Denkpausen, Namen, Ruhe ok. Aufgefallen: erfundener Satz von Whisper im Folgefragen Fenster, Fenster zeigt zusammengeführte Fragen in Teilen.
+
+### 6i Achte Runde (Auftrag vom 2026-12-06)
+Selbständig, ohne Stopp bis zum Schluss. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen. Schritt 9 wartet, bis Sprachteil und Gedächtnis einwandfrei laufen.
+- [x] 6i.0 Sicherung `D:\Jarvis-Sicherung\6i` (alter git Verlauf vom Mai liegt dort als `alt-git-vom-2026-05-04`)
+- [x] 6i.1 git: neues Repository, tragbares git und gh in `werkzeuge_extern\` (nicht im Repo), `.gitignore`, persönliche Angaben in Doku und Tests ersetzt, erster Commit
+- [ ] 6i.2 Ablaufprotokoll (eine Datei pro Tag, 30 Tage, live über das Tray, im Ablauftest genutzt)
+- [ ] 6i.3 Ehrlich speichern: Schreiber meldet sein Ergebnis, Rückfrage und Fehler sagt Jarvis von sich aus
+- [ ] 6i.4 [MERKEN] statt Schreiber bei jeder Äusserung
+- [ ] 6i.5 Datum an jedem Eintrag, relative Angaben als echtes Datum
+- [ ] 6i.6 Prompts ohne fertige Sätze, Haiku fragt bei Unklarem selbst nach statt abzugeben
+- [ ] 6i.7 Wortschatz nur noch Jarvis und Namen
+- [ ] 6i.8 Füllwort "Moment." raus
+- [ ] 6i.9 Erfundene Sätze von Whisper verwerfen (eigene Werte von Whisper, keine Satzliste)
+- [ ] 6i.10 Fenster: zusammengeführte Frage als ein Eintrag, Ruhe ohne "(noch nichts gesagt)"
+- [ ] 6i.11 Kleinkram: "Wo warst du stehen geblieben" an Sonnet, `privat\memory` löschen
+- [ ] 6i.12 Schlusslauf mit `--teuer gedaechtnis`, GitHub Repository "jarvis", Zusammenfassung, dann STOPP
 
 - [x] **7. Aussprache: Wörterbuch mit Umschreibung oder Lautschrift, Thorsten bleibt**
   - [x] Wörterbuch `data/aussprache.txt`: pro Wort Umschreibung ("Huffman = Haffmen") oder Lautschrift ("Huffman = [[hˈafmən]]"), Anleitung oben in der Datei. Gilt nur für die Stimme
