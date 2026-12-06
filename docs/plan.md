@@ -46,7 +46,6 @@ Wird alle zwei, drei Schritte in einer Runde erledigt.
 - [ ] Später: Prüfen, ob Jarvis nach einem Stoppwort aus der Liste etwas laut sagt. Falls ja, gar nichts sagen
 - [ ] Beobachten (6i): "Wo warst du stehen geblieben" gibt Haiku trotz Vorspann nicht immer an Sonnet ab (6 von 7 in 6i), wenn nicht, nennt er Nicht-Gehörtes. Idee falls es im Alltag auffällt: solange eine abgebrochene Sonnet-Antwort offen ist, die nächste Frage gleich Sonnet geben (kostet Limit)
 - [ ] Beobachten (6i): Haiku schreibt beim Merken manchmal "Notiert," (behauptet ein fertiges Ergebnis), Prompt nachgeschärft
-- [ ] Beobachten: Haiku gibt "Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom" manchmal an Sonnet ab (passt zur Regel, kostet Limit)
 
 Erledigt in 6i: "Wo warst du stehen geblieben" geht an Sonnet (3 von 3 richtig), `privat\memory` gelöscht.
 Erledigt in 6h: Bundespräsident wird jetzt gesucht (ist die neue Faktenfrage im Ablauftest), Wortlaut des Hinweises nach dem Unterbrechen nachgeschärft (Wackler "Wo warst du stehen geblieben", Haiku über den Hintergrund), "Sei still!" als Testsatz, Faktenfrage eindeutig, Wetter ohne Ansage.
@@ -153,7 +152,7 @@ Danach: einmal Olivers Test mit echter Stimme, dann Aufräumrunde und Abnahme (h
 - [ ] 6j.4 "Wo warst du stehen geblieben": Nicht-Gesprochenes nicht als gesagt im Verlauf (an der Wurzel) oder offene Abbruch-Hinweise gehen direkt an Sonnet. 5 von 5 grün, Zeit messen
 - [ ] 6j.5 "Merk dir das" über Jarvis' letzte gesprochene Antwort (als Daten markiert), Ablauffall, eingeschleuste Anweisung wird nie ausgeführt
 - [ ] 6j.6 Ablauffälle: "Jarvis, News?" / "Jarvis, Zeit?", "Faye Chavez", nach Stoppwort nichts sprechen, Merken 5 Mal ohne "notiert"
-- [ ] 6j.7 Kleinkram: Rom-Abgabe gestrichen
+- [x] 6j.7 Kleinkram: "Geschichte von Rom an Sonnet" gestrichen, ist richtiges Verhalten
 - [ ] 6j.8 Schlusslauf mit `--teuer gedaechtnis`, Jarvis direkt neu starten (Tray und Mikro prüfen), GitHub nochmal hochladen
 
 - [x] **7. Aussprache: Wörterbuch mit Umschreibung oder Lautschrift, Thorsten bleibt**
