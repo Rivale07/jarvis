@@ -2,7 +2,13 @@
 
 Kurz festhalten, was gewählt wurde und warum. Neueste oben.
 
-## 2026-12-06 Achte Runde (6i)
+## 2026-12-06 Neunte Runde (6j)
+
+| Thema | Entscheidung | Warum |
+|---|---|---|
+| Commits | Ein Commit pro abgeschlossenem Punkt, sobald er fertig ist (auch in `CLAUDE.md`) | Oliver will einzelne Änderungen zurückdrehen können |
+| GitHub | `Rivale07/jarvis` (privat) gab es schon, leer: angelegt von Claudes Hochlade-Befehl, den Oliver abgebrochen hat, als das Skript schon lief. Nichts hochgeladen, keine Verbindung im Repo eingerichtet. Oliver entscheidet | Olivers Vorgabe: Gibt es "jarvis" schon, nichts hineinladen |
+| `privat/persona.md` | Einmalige Ausnahme mit Olivers Freigabe: Nachfragen bei unvollständiger oder unverständlicher Frage, Beschreibung statt Beispielantwort "Bern.", Punkt am Ende der Zeile "wo stehen geblieben". "Gute Frage" steht nur noch in der Persona, die Zeile in `verhalten.md` ist raus | Vorschläge aus 6i. Sonst ändert Claude die Persona weiter nicht |
 
 | Thema | Entscheidung | Warum |
 |---|---|---|
