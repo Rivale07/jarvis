@@ -44,9 +44,9 @@ Grundsätze (ab 2026-12-02):
 ## Kleinkram
 Wird alle zwei, drei Schritte in einer Runde erledigt.
 - [ ] Später: Prüfen, ob Jarvis nach einem Stoppwort aus der Liste etwas laut sagt. Falls ja, gar nichts sagen
-- [ ] **Nicht gelöst in 6h:** "Sonnet unterbrechen, dann Wo warst du stehen geblieben": Haiku nennt manchmal Teile, die nie zu hören waren ("Bei der Flusskontrolle"). Trotz schärferem Hinweis etwa 2 von 9 Läufen rot. Idee: Fragen zu einer abgebrochenen Sonnet-Antwort gibt Haiku an Sonnet ab, Sonnet hält sich in den Proben besser an den Hinweis (kostet etwa 0,7 s)
 - [ ] Beobachten: Haiku gibt "Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom" manchmal an Sonnet ab (passt zur Regel, kostet Limit)
 
+Erledigt in 6i: "Wo warst du stehen geblieben" geht an Sonnet (3 von 3 richtig), `privat\memory` gelöscht.
 Erledigt in 6h: Bundespräsident wird jetzt gesucht (ist die neue Faktenfrage im Ablauftest), Wortlaut des Hinweises nach dem Unterbrechen nachgeschärft (Wackler "Wo warst du stehen geblieben", Haiku über den Hintergrund), "Sei still!" als Testsatz, Faktenfrage eindeutig, Wetter ohne Ansage.
 
 ## Schritte
@@ -124,16 +124,16 @@ Von Oliver getestet (2026-12-06): Denkpausen, Namen, Ruhe ok. Aufgefallen: erfun
 Selbständig, ohne Stopp bis zum Schluss. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen. Schritt 9 wartet, bis Sprachteil und Gedächtnis einwandfrei laufen.
 - [x] 6i.0 Sicherung `D:\Jarvis-Sicherung\6i` (alter git Verlauf vom Mai liegt dort als `alt-git-vom-2026-05-04`)
 - [x] 6i.1 git: neues Repository, tragbares git und gh in `werkzeuge_extern\` (nicht im Repo), `.gitignore`, persönliche Angaben in Doku und Tests ersetzt, erster Commit
-- [ ] 6i.2 Ablaufprotokoll (eine Datei pro Tag, 30 Tage, live über das Tray, im Ablauftest genutzt)
-- [ ] 6i.3 Ehrlich speichern: Schreiber meldet sein Ergebnis, Rückfrage und Fehler sagt Jarvis von sich aus
-- [ ] 6i.4 [MERKEN] statt Schreiber bei jeder Äusserung
-- [ ] 6i.5 Datum an jedem Eintrag, relative Angaben als echtes Datum
-- [ ] 6i.6 Prompts ohne fertige Sätze, Haiku fragt bei Unklarem selbst nach statt abzugeben
-- [ ] 6i.7 Wortschatz nur noch Jarvis und Namen
-- [ ] 6i.8 Füllwort "Moment." raus
-- [ ] 6i.9 Erfundene Sätze von Whisper verwerfen (eigene Werte von Whisper, keine Satzliste)
-- [ ] 6i.10 Fenster: zusammengeführte Frage als ein Eintrag, Ruhe ohne "(noch nichts gesagt)"
-- [ ] 6i.11 Kleinkram: "Wo warst du stehen geblieben" an Sonnet, `privat\memory` löschen
+- [x] 6i.2 Ablaufprotokoll (eine Datei pro Tag, 30 Tage, live über das Tray, im Ablauftest genutzt)
+- [x] 6i.3 Ehrlich speichern: Code ermittelt, was der Schreiber geändert hat, Rückfrage und Fehler sagt Jarvis von sich aus
+- [x] 6i.4 [MERKEN] statt Schreiber bei jeder Äusserung
+- [x] 6i.5 Datum an jedem Eintrag, relative Angaben als echtes Datum, bestehende Einträge nachgetragen
+- [x] 6i.6 Prompts ohne fertige Sätze, Haiku fragt bei Unklarem selbst nach statt abzugeben
+- [x] 6i.7 Wortschatz nur noch Jarvis und Namen
+- [x] 6i.8 Füllwort "Moment." raus
+- [x] 6i.9 Erfundene Sätze verwerfen: Sprachfilter von faster-whisper (Whispers eigene Werte taugen bei diesem Modell nicht, siehe Entscheidungen)
+- [x] 6i.10 Fenster: zusammengeführte Frage als ein Eintrag, Ruhe ohne "(noch nichts gesagt)", Ereignisliste länger
+- [x] 6i.11 Kleinkram: "Wo warst du stehen geblieben" an Sonnet (3 von 3), `privat\memory` gelöscht
 - [ ] 6i.12 Schlusslauf mit `--teuer gedaechtnis`, GitHub Repository "jarvis", Zusammenfassung, dann STOPP
 
 - [x] **7. Aussprache: Wörterbuch mit Umschreibung oder Lautschrift, Thorsten bleibt**
