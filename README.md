@@ -56,6 +56,7 @@ Von Hand geht es auch: `Win + R`, `shell:startup` eingeben, `Jarvis.lnk` lösche
 
 Legt `Jarvis.lnk` auf dem Desktop an. Klick: Läuft Jarvis nicht, startet er ohne Konsolenfenster. Läuft er schon, geht nur das Fenster auf.
 Lässt sich an die Taskleiste anheften. Entfernen: die Verknüpfung löschen.
+Oliver hat sie am 2026-12-06 absichtlich gelöscht. Claude legt sie nicht neu an, nur Oliver selbst, wenn er sie wieder will.
 
 Ohne Mikro (zum Beispiel Headset beim Anmelden noch nicht bereit) zeigen Fenster und Tray "Kein Mikro". Jarvis versucht es alle 3 s neu und läuft weiter, sobald es da ist.
 
