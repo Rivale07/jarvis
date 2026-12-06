@@ -26,6 +26,10 @@ Kurz festhalten, was gewählt wurde und warum. Neueste oben.
 | Erfundene Sätze | Sprachfilter von faster-whisper (`vad_filter`) bei jeder Erkennung, dazu Segmente mit `compression_ratio` über 2,4 weg. Verworfenes kommt mit den Werten ins Protokoll und nicht ins Fenster | Probe: Whispers eigene Werte taugen hier nicht (`no_speech_prob` bei diesem Modell immer 0, "Vielen Dank." auf Stille mit -0,29 sicherer als echtes "Stopp, stopp" mit -0,70). Mit Filter: Stille, Rauschen, Klicks, Brummen, Atmen ergeben keinen Text, alle 50 echten Sätze (auch leise, auch ganz kurze) bleiben gleich |
 | Fenster | Bei einer Fortsetzung verschwinden der erste Teil und die leere Antwort, die ganze Frage steht als ein Eintrag da (`antwort_verwerfen`). Bei Ruhe kein "(noch nichts gesagt)". Die Ereignisliste behält 60 statt 4 Einträge und scrollt | Olivers Test 6h |
 | `privat\memory` | gelöscht, war leer | Kleinkram |
+| Gedächtnis suchen | Systemprompt: immer in einem der zwei Ordner suchen und ihn als Pfad angeben, eine Ablehnung nie erwähnen. Protokoll schreibt bei Read, Grep, Glob den ganzen Aufruf mit | Im Schlusslauf sagte Jarvis einmal "dafür fehlt mir die Berechtigung" (vermutlich Suche im Ordner darüber) |
+| Testfrage Ansage getippt | Wie die Faktenfrage | Whisper hört "St. Gallen" von der Teststimme als "SD Guy", dann ist "nicht gefunden" richtig |
+| Ansage und Suche gehören zusammen | Systemprompt: nach der Ansage in derselben Antwort das Werkzeug aufrufen, nie nach der Ansage aufhören | Schlusslauf: Haiku sagte die Suche an und hörte dann auf (Protokoll #0057) |
+| Testsatz Ruhe | "Passt schon, lass gut sein." | "Lass gut sein." hört Whisper von der Teststimme als "Das wird sein." (0 von 8) |
 
 ## 2026-12-03 Siebte Runde (6h): Bedeutung erkennt die KI, Fortsetzung, Wortschatz, Kleinkram
 

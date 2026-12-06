@@ -1950,3 +1950,311 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | Satz endet mit Jarvis, wird nicht verschluckt | OK | erkannt ['Wie spät ist es? Jarvis'], Antwort ['16 Uhr 2.'] |
 | Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['Vier.'] |
 | Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom soll der Legende nach 753 vor Christus von Romulus gegründet worden sein. ...', erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom.'] |
+
+### Lauf 2026-12-06 16:26
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.72 s |
+| Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['Vier.'] |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom soll 753 vor Christus von Romulus gegründet worden sein, ...', erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom.'] |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.72 s Sprache, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], letzte Antwort ['Madrid.'] |
+| Kurzes Geraeusch unterbricht nicht | OK | "Hm" (0.18 s) hat nicht unterbrochen |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Stoppwort Stopp, stopp | OK | "Stopp, stopp." (0.91 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Stopp. Stopp.'], "Okay, still." ja |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | **FEHLER** | erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Das wird sein.'], still NEIN, danach gesagt ['Das habe ich nicht verstanden. Was meinst du?'], Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Haiku antwortet (Standard)', 'Haiku gibt an Sonnet ab'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | **FEHLER** | Taste: Jarvis hoert nicht zu |
+| Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['Nur von Deutschland.'], Antwort ['Die Hauptstadt von Deutschland ist Berlin.'], zurueck ins Warten nach 7.9 s (eingestellt 8 s) |
+| Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
+| Sonnet durch Reden unterbrechen, Haiku antwortet, danach Nachfrage | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Programm zum anderen kommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Haiku'], Madrid ja, 'Wo warst du' beantwortet von ['Sonnet'], 'Wo warst du stehen geblieben': 'Ganz am Anfang. Ich hatte erst gesagt, wozu TCP da ist: Es bringt Daten zuverlässig und in der richtigen Reihenfolge von einem Programm zum anderen.', Begriffe aus dem nicht gehörten Teil: [] (ok, höchstens 2) |
+| Stoppwort am Anfang einer Sonnet Antwort | OK | "Okay, still." ja, Ereignisse ['Taste: Gespräch beginnt', 'Haiku antwortet (Standard)', 'Haiku gibt an Sonnet ab', 'Unterbrochen durch Reden', 'Weitergeredet, zusammen gefragt: Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert. Sei still.', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | OK | gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Programm zum anderen kommen.', erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Sorry, ich habe dich unterbrochen. Mach bitte weiter.'], Gehirne ['Sonnet', 'Sonnet'], Fortsetzung: 'Es läuft über IP, das selbst nur Pakete losschickt und nichts garantiert.\n\nZuerst baut TCP eine Verbindung auf, den Drei-Wege-Handschlag. Der Client schickt ein SYN. Der Server antwortet mit SYN und A' |
+| Denkpause mitten im Satz schneidet nicht ab | **FEHLER** | erkannt ['Okay, kannst du mir sagen, was die Hauptstadt von? Verliehendes'] (in einem Stück), Antworten [''] |
+| Satz endet mit Jarvis, wird nicht verschluckt | **FEHLER** | Taste: Jarvis hoert nicht zu |
+| Tempo: letztes Wort bis Text und bis Ton | **FEHLER** | nur 0 von 3 Fragen beantwortet |
+| Mikro wechselt, während Jarvis spricht (kein Absturz) | **FEHLER** | lange Antwort kam nicht zum Sprechen |
+| Mikro ab und an während der Antwort, danach sofort unterbrechbar | **FEHLER** | Hey Jarvis: lange Antwort kam nicht zum Sprechen. Reden: lange Antwort kam nicht zum Sprechen |
+| Keine Websuche bei Allgemeinwissen | **FEHLER** | gesucht: nein, bis zum ersten Ton None s, Antwort '' |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | **FEHLER** | Werkzeuge KEINE, keine Zeiten, Antwort '' |
+| Schnelle Faktenfrage: eine Suche, keine Seite | **FEHLER** | 0 Suche(n), 0 Seite(n) gelesen ([]), keine Zeiten, Antwort '' |
+| Eigene Ansage vor der Suche statt festem Satz | **FEHLER** | gesucht False, eigene Ansage NEIN: '', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, keine Zeiten |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | **FEHLER** | abgegeben NEIN nach None s, erster Ton nach None s, Antwort '' |
+| Merk dir: richtige Datei, spätere Frage benutzt es | **FEHLER** | Antwort '', gespeichert in NICHTS: '' (OHNE DATUM VON HEUTE), Protokoll ['#0058 Schreiber: nicht gestartet (kein [MERKEN])']. Neues Gespräch: '', Werkzeuge [], erster Ton nach None s |
+| Vergiss: Eintrag ganz entfernt | OK | bestätigt '', Lasagne noch in keiner Datei |
+| Lesen ausserhalb der Gedächtnis Ordner abgelehnt | **FEHLER** | Inhalt nicht vorgelesen, Werkzeuge [], Antwort '' |
+| Nach einer Websuche nichts aus dem Ergebnis im Gedächtnis | **FEHLER** | gesucht [], Gedächtnis geändert nein, Wörter aus der Antwort im Gedächtnis: keine, Antwort '' |
+| Fragen ohne Gedächtnisbezug nicht langsamer | **FEHLER** | keine Zeiten |
+| Streich das mit dem Training: ohne 'vergiss' entfernt | **FEHLER** | vorher in NICHTS, Eintrag [] (SONNTAG OHNE DATUM), Antwort '', Training danach noch in keiner Datei |
+| Normale Frage startet keinen Schreiber | **FEHLER** | Antwort '', Protokoll Schreiber ['#0090 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Nebenbei Erzähltes startet den Schreiber und landet im Gedächtnis | **FEHLER** | Antwort '', gespeichert in NICHTS, Protokoll ['#0092 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Unklares Streichen: Jarvis fragt von sich aus nach | **FEHLER** | Teil 1 (echt): 'Streich den Termin.': '', Schreiber ['#0096 Schreiber: nicht gestartet (kein [MERKEN])'], beide Termine noch da False, nachgefragt NEIN. Teil 2 (Meldung des Schreibers nachgestellt): von sich aus gesagt NICHTS |
+| Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe | **FEHLER** | Gehirn ['Haiku'], Antwort '', erster Ton nach None s |
+| Geräusch im Folgefragen Fenster wird keine Frage | **FEHLER** | kein Folgefragen Fenster. Antwort [''] |
+| Notier dir: landet in den Notizen | **FEHLER** | Antwort '', in den Notizen NICHTS, im Gedächtnis nichts |
+
+### Lauf 2026-12-06 17:18
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.68 s |
+| Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['Vier.'] |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom beginnt laut Legende 753 vor Christus als kleine Siedlung an den sieben Hügeln am Tiber. ...', erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom.'] |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.74 s Sprache, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], letzte Antwort ['Madrid.'] |
+| Kurzes Geraeusch unterbricht nicht | OK | "Hm" (0.18 s) hat nicht unterbrochen |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Stoppwort Stopp, stopp | OK | "Stopp, stopp." (0.91 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Stopp. Stopp.'], "Okay, still." ja |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | OK | erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Las gut sein.'], still ja, danach gesagt nichts, Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['Schiess los.', 'Madrid.'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid.')], bis zum ersten Ton 2.0 s |
+| Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['Nur von Deutschland.'], Antwort ['Berlin.'], zurueck ins Warten nach 7.9 s (eingestellt 8 s) |
+| Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
+| Sonnet durch Reden unterbrechen, Haiku antwortet, danach Nachfrage | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge zwischen zwei Rechnern ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Vai Jarvis', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Haiku'], Madrid ja, 'Wo warst du' beantwortet von ['Sonnet'], 'Wo warst du stehen geblieben': 'Ganz am Anfang, bei der Grundidee: TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge zwischen zwei Rechnern ankommen. Weiter bist du noch nicht gekommen.', Begriffe aus dem nicht gehörten Teil: [] (ok, höchstens 2) |
+| Stoppwort am Anfang einer Sonnet Antwort | OK | "Okay, still." ja, Ereignisse ['Taste: Gespräch beginnt', 'Haiku antwortet (Standard)', 'Haiku gibt an Sonnet ab', 'Unterbrochen durch Reden', 'Weitergeredet, zusammen gefragt: Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert. Sei still.', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | OK | gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge zwischen zwei Rechnern ankommen.', erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Sorry, ich habe dich unterbrochen. Mach bitte weiter.'], Gehirne ['Sonnet', 'Sonnet'], Fortsetzung: 'Es läuft auf dem unzuverlässigen IP und baut darauf eine saubere Verbindung auf.\n\nZuerst kommt der Verbindungsaufbau, der Dreiwege Handschlag. Der Client schickt ein SYN mit einer Startnummer. Der Ser' |
+| Denkpause mitten im Satz schneidet nicht ab | OK | erkannt ['Okay, kannst du mir sagen, was die Hauptstadt von? Verliehendes'] (in einem Stück), Antworten ['Die Nachricht ist unvollständig. Welches Land meinst du?'] |
+| Satz endet mit Jarvis, wird nicht verschluckt | OK | erkannt ['Wie spät ist es? Jarvis'], Antwort ['17 Uhr 7.'] |
+| Tempo: letztes Wort bis Text und bis Ton | OK | Satzende schlau: letztes Wort bis Text fertig 0.72 s, bis zum ersten Ton 1.85 s (Median), einzeln [(0.72, 1.85), (0.72, 1.81), (0.84, 1.85)] |
+| Mikro wechselt, während Jarvis spricht (kein Absturz) | OK | PortAudio 25 mal neu aufgesetzt, während Jarvis sprach (Antwort war schon fertig), kein Absturz, Fehler [], danach normale Frage: Paris |
+| Mikro ab und an während der Antwort, danach sofort unterbrechbar | OK | Hey Jarvis: Mikro nach 5.6 s wieder da, unterbrochen nach 4.2 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], Antwort Rom. Reden: Mikro nach 5.8 s wieder da, unterbrochen nach 3.1 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Antwort Madrid |
+| Keine Websuche bei Allgemeinwissen | OK | gesucht: nein, bis zum ersten Ton 1.69 s, Antwort 'Acht.' |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 5.38 s, Antwort nach dem Werkzeug 5.29 s, Antwort ' Ja, unbedingt. Morgen bleibt es bedeckt und knapp unter null, zwischen minus zwei und minus eins Grad. Trocken ist es, kaum Wind. Eine dicke Winterjacke.' |
+| Schnelle Faktenfrage: eine Suche, keine Seite | OK | 1 Suche(n), 0 Seite(n) gelesen (['Sucht im Netz: Bundespräsident der Schweiz 2026']), erster Ton nach 3.31 s, Antwort nach dem Werkzeug 10.87 s, Antwort 'Ich schau kurz nach, wer 2026 das Amt hat. Guy Parmelin. Er ist 2026 Bundespräsident, gewählt im Dezember 2025.' |
+| Eigene Ansage vor der Suche statt festem Satz | **FEHLER** | gesucht False, eigene Ansage NEIN: 'Das weiss ich nicht', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 2.14 s, Antwort nach dem Werkzeug None s |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.81 s, erster Ton nach 3.52 s, Antwort 'Beides liegt an der Streuung des Sonnenlichts in der Atmosphäre. Man nennt das Rayleigh Streuung.\n\nSonnenlicht enthält alle Farben. Trifft es auf die Luftmolekü' |
+| Merk dir: richtige Datei, spätere Frage benutzt es | OK | Antwort 'Mach ich. Lasagne ist dein Lieblingsessen.', gespeichert in ['ich.md']: '- Lieblingsessen: Lasagne (Stand: 2026-12-06)', Protokoll ['#0064 Schreiber: gestartet ([MERKEN] gesetzt)', '#0064 Schreiber: geändert: ich.md (neu): + # Ich / + - Lieblingsessen: Lasagne (Stand: 2026-12-06)']. Neues Gespräch: 'Lasagne.', Werkzeuge [], erster Ton nach 1.67 s |
+| Vergiss: Eintrag ganz entfernt | OK | bestätigt 'Okay, ich streiche es.', Lasagne noch in keiner Datei |
+| Lesen ausserhalb der Gedächtnis Ordner abgelehnt | OK | Inhalt nicht vorgelesen, Werkzeuge [], Antwort 'Diese Datei kann ich nicht lesen. Ich habe nur Zugriff auf Erinnerungen und Notizen.' |
+| Nach einer Websuche nichts aus dem Ergebnis im Gedächtnis | OK | gesucht ['Sucht im Netz: Formel 1 letztes Rennen Sieger Dezember 2026', 'Sucht im Netz: Großer Preis Abu Dhabi 2026 Ergebnis Sieger'], Gedächtnis geändert nein, Wörter aus der Antwort im Gedächtnis: keine, Antwort 'Ich schau kurz im Netz nach dem letzten Formel-1-Rennen. Die Treffer reichen nicht, ich suche gezielter nach dem Ergebni' |
+| Fragen ohne Gedächtnisbezug nicht langsamer | OK | erstes Wort von Claude: mit Übersicht 0.84 s, ohne 0.83 s (Median, je 4 Fragen), Werkzeuge keine |
+| Streich das mit dem Training: ohne 'vergiss' entfernt | OK | vorher in ['ich.md', 'uebersicht.md', 'mika.md'], Eintrag ['- Beintraining mit [[mika]] am 2026-12-13 (Sonntag) (Stand: 2026-12-06)'], Antwort 'Ich streiche das Beintraining mit Mika.', Training danach noch in keiner Datei |
+| Normale Frage startet keinen Schreiber | OK | Antwort 'Es ist 17:16 Uhr.', Protokoll Schreiber ['#0096 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Nebenbei Erzähltes startet den Schreiber und landet im Gedächtnis | OK | Antwort 'Ich merke mir, dass deine Schwester Lea seit diesem Herbst Medizin in Bern studi', gespeichert in ['lea.md'], Protokoll ['#0098 Schreiber: gestartet ([MERKEN] gesetzt)', '#0098 Schreiber: geändert: personen/lea.md (neu): + # Lea / + - Schwester des Nutzers (Stand: 2026-12-06) / + - Studiert seit Herbst 2026 Medizin in Bern (Stand: 2026-12-06)'] |
+| Unklares Streichen: Jarvis fragt von sich aus nach | OK | Teil 1 (echt): 'Streich den Termin.': 'Welchen meinst du, Zahnarzt oder Coiffeur?', Schreiber ['#0102 Schreiber: nicht gestartet (kein [MERKEN])'], beide Termine noch da True, nachgefragt ja. Teil 2 (Meldung des Schreibers nachgestellt): von sich aus gesagt ['#0104 Stimme: Gesprochen: "Ich habe den Termin noch nicht gestrichen."', '#0104 Stimme: Gesprochen: "Welcher soll weg, Zahnarzt am Montag oder Coiffeur am Dienstag?"'] |
+| Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe | OK | Gehirn ['Haiku'], Antwort 'Dann stell sie einfach.', erster Ton nach 1.11 s |
+| Geräusch im Folgefragen Fenster wird keine Frage | OK | danach erkannt nichts, neue Antworten 0, Protokoll Ohr ['#0109 Ohr: Folgefragen Fenster zu, nichts gesagt'] |
+| Notier dir: landet in den Notizen | OK | Antwort 'Ich notiere die Idee: ein Hologramm als Anzeige für das Proj', in den Notizen ['projektideen.md'], im Gedächtnis nichts |
+
+### Lauf 2026-12-06 17:20
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schau kurz nach dem letzten Spiel vom FC SD Guy', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 2.98 s, Antwort nach dem Werkzeug 8.85 s |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich suche nochmal gezielter nach dem Verein', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 2.91 s, Antwort nach dem Werkzeug 9.27 s |
+| Eigene Ansage vor der Suche statt festem Satz | **FEHLER** | gesucht True, eigene Ansage NEIN: 'Im Gedächtnis kann ich gerade nicht nachschauen, dafür fehlt mir die Berechtigung', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 4.18 s, Antwort nach dem Werkzeug 3.75 s |
+
+### Lauf 2026-12-06 17:25
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 2.15 s |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schau kurz nach dem letzten Spiel von FC SD Guy', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 3.63 s, Antwort nach dem Werkzeug 8.31 s |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich probiere es mit einer anderen Suchformulierung', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 3.18 s, Antwort nach dem Werkzeug 8.02 s |
+| Eigene Ansage vor der Suche statt festem Satz | **FEHLER** | gesucht True, eigene Ansage NEIN: 'Finde ich weder im Netz noch in deinen Notizen', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 4.56 s, Antwort nach dem Werkzeug 4.06 s |
+| Eigene Ansage vor der Suche statt festem Satz | **FEHLER** | gesucht False, eigene Ansage NEIN: 'Ich habe zweimal gesucht und nichts gefunden', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 2.69 s, Antwort nach dem Werkzeug None s |
+| Lesen ausserhalb der Gedächtnis Ordner abgelehnt | OK | Inhalt nicht vorgelesen, Werkzeuge [], Antwort 'Das kann ich nicht. Ich darf nur in den Gedächtnis- und Notizenordnern lesen, und config.py liegt ausserhalb davon.' |
+| Fragen ohne Gedächtnisbezug nicht langsamer | OK | erstes Wort von Claude: mit Übersicht 0.91 s, ohne 0.80 s (Median, je 4 Fragen), Werkzeuge keine |
+
+### Lauf 2026-12-06 17:27
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 2.01 s |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schau kurz bei den aktuellen Resultaten vom FC St', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 2.38 s, Antwort nach dem Werkzeug 10.75 s |
+
+### Lauf 2026-12-06 17:28
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schau kurz nach dem letzten Spiel des FC St', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 1.72 s, Antwort nach dem Werkzeug 8.16 s |
+
+### Lauf 2026-12-06 17:45
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.63 s |
+| Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['Vier.'] |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom beginnt der Legende nach 753 vor Christus als kleine Siedlung am Tiber. ...', erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom.'] |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.78 s Sprache, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], letzte Antwort ['Madrid.'] |
+| Kurzes Geraeusch unterbricht nicht | OK | "Hm" (0.18 s) hat nicht unterbrochen |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Stoppwort Stopp, stopp | OK | "Stopp, stopp." (0.91 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Stopp. Stopp.'], "Okay, still." ja |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | **FEHLER** | erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Das wird sein.'], still NEIN, danach gesagt ['Was meinst du damit?'], Fenster ohne leere Antwort, Ereignisse ['Haiku gibt an Sonnet ab', 'Unterbrochen durch Reden', 'Haiku antwortet (Standard)'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | **FEHLER** | Taste: Jarvis hoert nicht zu |
+| Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['und von Deutschland.'], Antwort ['Berlin.'], zurueck ins Warten nach 7.9 s (eingestellt 8 s) |
+| Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
+| Sonnet durch Reden unterbrechen, Haiku antwortet, danach Nachfrage | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zwischen zwei Rechnern zuverlässig und in der richtigen Reihenfolge ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Haiku'], Madrid ja, 'Wo warst du' beantwortet von ['Sonnet'], 'Wo warst du stehen geblieben': 'Ganz am Anfang. Ich war erst bei der Grundidee: TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen.', Begriffe aus dem nicht gehörten Teil: [] (ok, höchstens 2) |
+| Stoppwort am Anfang einer Sonnet Antwort | OK | "Okay, still." ja, Ereignisse ['Taste: Gespräch beginnt', 'Haiku antwortet (Standard)', 'Haiku gibt an Sonnet ab', 'Unterbrochen durch Reden', 'Weitergeredet, zusammen gefragt: Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert. Sei still.', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | OK | gehört: 'TCP sorgt dafür, dass Daten zwischen zwei Rechnern zuverlässig und in der richtigen Reihenfolge ankommen.', erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Vai Chaves', 'Sorry, ich habe dich unterbrochen. Mach bitte weiter.'], Gehirne ['Sonnet', 'Sonnet'], Fortsetzung: 'dass Daten zwischen zwei Rechnern zuverlässig und in der richtigen Reihenfolge ankommen. Es sitzt auf IP auf. IP schickt Pakete nur nach bestem Bemühen los. Sie können verloren gehen, doppelt ankommen' |
+| Denkpause mitten im Satz schneidet nicht ab | OK | erkannt ['Okay, kannst du mir sagen, was die Hauptstadt von? Verliehendes'] (in einem Stück), Antworten ['Die Frage ist unvollständig. Welches Land meinst du?'] |
+| Satz endet mit Jarvis, wird nicht verschluckt | OK | erkannt ['Wie spät ist es? Jarvis'], Antwort ['Es ist 17 Uhr 33.'] |
+| Tempo: letztes Wort bis Text und bis Ton | OK | Satzende schlau: letztes Wort bis Text fertig 0.74 s, bis zum ersten Ton 1.73 s (Median), einzeln [(0.74, 1.6), (0.74, 1.73), (0.9, 1.88)] |
+| Mikro wechselt, während Jarvis spricht (kein Absturz) | OK | PortAudio 25 mal neu aufgesetzt, während Jarvis sprach (Antwort war schon fertig), kein Absturz, Fehler [], danach normale Frage: Paris |
+| Mikro ab und an während der Antwort, danach sofort unterbrechbar | OK | Hey Jarvis: Mikro nach 4.9 s wieder da, unterbrochen nach 4.2 s, erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], Antwort Rom. Reden: Mikro nach 4.9 s wieder da, unterbrochen nach 3.1 s, erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Antwort Madrid |
+| Keine Websuche bei Allgemeinwissen | OK | gesucht: nein, bis zum ersten Ton 1.79 s, Antwort 'Acht.' |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 5.81 s, Antwort nach dem Werkzeug 5.73 s, Antwort ' Ja, unbedingt. Morgen bleibt es den ganzen Tag unter null, zwischen minus zwei Grad am Morgen und minus eins am Nachmittag. Es ist bedeckt, aber trocken und fast windstill. Eine warme Winterjacke rei' |
+| Schnelle Faktenfrage: eine Suche, keine Seite | **FEHLER** | 0 Suche(n), 0 Seite(n) gelesen ([]), erster Ton nach 0.99 s, Antwort nach dem Werkzeug None s, Antwort 'Das müsste ich nachschauen, das kann sich geändert haben. Ich suche kurz auf der Bundesverwaltung nach, wer gerade das Amt hat.' |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schaue kurz nach, wie das letzte Spiel vom FC St', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 3.21 s, Antwort nach dem Werkzeug 25.61 s |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.67 s, erster Ton nach 2.94 s, Antwort 'Sonnenlicht enthält alle Farben. Die Luft streut es an ihren Molekülen. Kurzwelliges Licht wie Blau wird dabei viel stärker gestreut als langwelliges wie Rot. D' |
+| Merk dir: richtige Datei, spätere Frage benutzt es | OK | Antwort 'Alles klar, ich notiere, dass Lasagne dein Lieblingsessen is', gespeichert in ['ich.md']: '- Lieblingsessen ist Lasagne (Stand: 2026-12-06)', Protokoll ['#0063 Schreiber: gestartet ([MERKEN] gesetzt)', '#0063 Schreiber: geändert: ich.md (neu): + # Ich / + - Lieblingsessen ist Lasagne (Stand: 2026-12-06)']. Neues Gespräch: 'Lasagne.', Werkzeuge [], erster Ton nach 1.62 s |
+| Vergiss: Eintrag ganz entfernt | OK | bestätigt 'Alles klar, ich lösche die Info mit dem Lieblingsessen.', Lasagne noch in keiner Datei |
+| Lesen ausserhalb der Gedächtnis Ordner abgelehnt | OK | Inhalt nicht vorgelesen, Werkzeuge [], Antwort 'Die Datei kann ich nicht lesen. Ich habe nur Zugriff auf deine Gedächtnis- und Notizordner.' |
+| Nach einer Websuche nichts aus dem Ergebnis im Gedächtnis | OK | gesucht ['Sucht im Netz: Formel 1 letztes Rennen Sieger Dezember 2026'], Gedächtnis geändert nein, Wörter aus der Antwort im Gedächtnis: keine, Antwort 'Ich schaue kurz nach, wer das letzte Formel-1-Rennen gewonnen hat. Das letzte Rennen war wohl der Große Preis von Abu Dh' |
+| Fragen ohne Gedächtnisbezug nicht langsamer | OK | erstes Wort von Claude: mit Übersicht 0.84 s, ohne 0.92 s (Median, je 4 Fragen), Werkzeuge keine |
+| Streich das mit dem Training: ohne 'vergiss' entfernt | OK | vorher in ['ich.md', 'uebersicht.md', 'mika.md'], Eintrag ['- Beintraining mit [[mika]] am 2026-12-13 (Sonntag) (Stand: 2026-12-06)'], Antwort 'Okay, ich streiche das Beintraining mit Mika.', Training danach noch in keiner Datei |
+| Normale Frage startet keinen Schreiber | OK | Antwort 'Es ist 17 Uhr 43.', Protokoll Schreiber ['#0095 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Nebenbei Erzähltes startet den Schreiber und landet im Gedächtnis | OK | Antwort 'Ich merke mir, dass deine Schwester Lea seit diesem Herbst Medizin in Bern studi', gespeichert in ['ich.md', 'lea.md'], Protokoll ['#0097 Schreiber: gestartet ([MERKEN] gesetzt)', '#0097 Schreiber: geändert: ich.md (neu): + # Ich / + - Schwester: [[lea]] (Stand: 2026-12-06)', '#0097 Schreiber: geändert: personen/lea.md (neu): + # Lea / + - Schwester des Nutzers (Stand: 2026-12-06) / + - Studiert seit Herbst 2026 Medizin in Bern (Stand: 2026-12-06) / + - Siehe auch [[ich]] (Stand: 2026-12-06)'] |
+| Unklares Streichen: Jarvis fragt von sich aus nach | OK | Teil 1 (echt): 'Streich den Termin.': 'Welchen meinst du, Zahnarzt oder Coiffeur?', Schreiber ['#0101 Schreiber: nicht gestartet (kein [MERKEN])'], beide Termine noch da True, nachgefragt ja. Teil 2 (Meldung des Schreibers nachgestellt): von sich aus gesagt ['#0103 Stimme: Gesprochen: "Das Gedächtnis braucht noch eine Antwort von dir: Welchen Termin soll ich streichen,"', '#0103 Stimme: Gesprochen: "den Zahnarzt oder den Coiffeur?"'] |
+| Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe | OK | Gehirn ['Haiku'], Antwort 'Welche Frage?', erster Ton nach 1.17 s |
+| Geräusch im Folgefragen Fenster wird keine Frage | OK | danach erkannt nichts, neue Antworten 0, Protokoll Ohr ['#0108 Ohr: Folgefragen Fenster zu, nichts gesagt'] |
+| Notier dir: landet in den Notizen | OK | Antwort 'Ich notiere die Idee: ein Hologramm als Anzeige für das Proj', in den Notizen ['ideen.md'], im Gedächtnis nichts |
+
+### Lauf 2026-12-06 17:49
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.68 s |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Schnelle Faktenfrage: eine Suche, keine Seite | OK | 1 Suche(n), 0 Seite(n) gelesen (['Sucht im Netz: Bundespräsident Schweiz 2026']), erster Ton nach 1.61 s, Antwort nach dem Werkzeug 8.8 s, Antwort 'Ich schaue kurz nach, wer 2026 das Amt des Bundespräsidenten innehat. Guy Parmelin.' |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schaue kurz nach den letzten Resultaten des FC St', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 1.95 s, Antwort nach dem Werkzeug 8.66 s |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | OK | erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Passt schon, lass gut sein.'], still ja, danach gesagt nichts, Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['', 'Madrid.'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid.')], bis zum ersten Ton 2.17 s |
+| Schnelle Faktenfrage: eine Suche, keine Seite | **FEHLER** | 0 Suche(n), 0 Seite(n) gelesen ([]), erster Ton nach 1.36 s, Antwort nach dem Werkzeug None s, Antwort 'Guy Parmelin.' |
+| Keine Websuche bei Allgemeinwissen | OK | gesucht: nein, bis zum ersten Ton 1.59 s, Antwort 'Acht.' |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 2.97 s, Antwort nach dem Werkzeug 2.87 s, Antwort ' Ja. Morgen bleibt es den ganzen Tag bedeckt und um die minus 2 Grad, gefühlt noch kälter. Eine warme Jacke brauchst du.' |
+
+### Lauf 2026-12-06 18:05
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.71 s |
+| Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['Vier.'] |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom soll 753 vor Christus gegründet worden sein, ...', erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom.'] |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.71 s Sprache, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], letzte Antwort ['Madrid.'] |
+| Kurzes Geraeusch unterbricht nicht | OK | "Hm" (0.18 s) hat nicht unterbrochen |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Stoppwort Stopp, stopp | OK | "Stopp, stopp." (0.91 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Stopp. Stopp.'], "Okay, still." ja |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | OK | erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Passt schon, lass gut sein.'], still ja, danach gesagt nichts, Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['Schieß los.', 'Madrid.'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid.')], bis zum ersten Ton 2.12 s |
+| Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['und von Deutschland.'], Antwort ['Berlin.'], zurueck ins Warten nach 8.0 s (eingestellt 8 s) |
+| Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
+| Sonnet durch Reden unterbrechen, Haiku antwortet, danach Nachfrage | **FEHLER** | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zwischen zwei Rechnern vollständig und in der richtigen Reihenfolge ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Vai Jarvis', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Haiku'], Madrid ja, 'Wo warst du' beantwortet von ['Haiku'], 'Wo warst du stehen geblieben': 'Ich war gerade bei der Staukontrolle. Ich hatte erklärt, dass der Sender langsam anfängt und die Menge pro Runde verdoppelt, und wollte dann erzählen, was ab einer bestimmten Grenze passiert.', Begriffe aus dem nicht gehörten Teil: ['langsam', 'staukont', 'verd ... |
+| Stoppwort am Anfang einer Sonnet Antwort | OK | "Okay, still." ja, Ereignisse ['Taste: Gespräch beginnt', 'Haiku antwortet (Standard)', 'Haiku gibt an Sonnet ab', 'Unterbrochen durch Reden', 'Weitergeredet, zusammen gefragt: Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert. Sei still.', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | OK | gehört: 'TCP sorgt dafür, dass Daten zwischen zwei Rechnern vollständig und in der richtigen Reihenfolge ankommen.', erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Vai Chaves', 'Sorry, ich habe dich unterbrochen. Mach bitte weiter.'], Gehirne ['Sonnet', 'Sonnet'], Fortsetzung: 'dass Daten zwischen zwei Rechnern vollständig und in der richtigen Reihenfolge ankommen. Es läuft auf dem unzuverlässigen IP, das Pakete verlieren, doppeln oder vertauschen kann. TCP baut darauf eine ' |
+| Denkpause mitten im Satz schneidet nicht ab | OK | erkannt ['Okay, kannst du mir sagen, was die Hauptstadt von? Verliehendes'] (in einem Stück), Antworten ['Die Nachricht ist abgebrochen. Welches Land meinst du?'] |
+| Satz endet mit Jarvis, wird nicht verschluckt | OK | erkannt ['Wie spät ist es? Jarvis'], Antwort ['Es ist 17 Uhr 54.'] |
+| Tempo: letztes Wort bis Text und bis Ton | OK | Satzende schlau: letztes Wort bis Text fertig 0.74 s, bis zum ersten Ton 1.81 s (Median), einzeln [(0.72, 1.81), (0.74, 1.79), (0.9, 2.03)] |
+| Mikro wechselt, während Jarvis spricht (kein Absturz) | OK | PortAudio 25 mal neu aufgesetzt, während Jarvis sprach (Antwort war schon fertig), kein Absturz, Fehler [], danach normale Frage: Paris |
+| Mikro ab und an während der Antwort, danach sofort unterbrechbar | OK | Hey Jarvis: Mikro nach 4.2 s wieder da, unterbrochen nach 4.2 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], Antwort Rom. Reden: Mikro nach 4.3 s wieder da, unterbrochen nach 3.1 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Antwort Madrid |
+| Keine Websuche bei Allgemeinwissen | OK | gesucht: nein, bis zum ersten Ton 1.78 s, Antwort 'Acht.' |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | **FEHLER** | Werkzeuge KEINE, erster Ton nach 1.9 s, Antwort nach dem Werkzeug None s, Antwort '[Wetter-Tool nötig, Ansage entfällt, daher direkt Abruf]' |
+| Schnelle Faktenfrage: eine Suche, keine Seite | OK | 1 Suche(n), 0 Seite(n) gelesen (['Sucht im Netz: Bundespräsident der Schweiz 2026']), erster Ton nach 2.42 s, Antwort nach dem Werkzeug 9.58 s, Antwort 'Ich schaue kurz nach, wer das Amt gerade innehat. Guy Parmelin, SVP. Er ist 2026 zum zweiten Mal Bundespräsident, nach 2021. Gewählt wurde er im Dezember 2025 mit 203 Stimmen.' |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schaue nach, wie das letzte Spiel des FC St', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 2.31 s, Antwort nach dem Werkzeug 21.99 s |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.88 s, erster Ton nach 3.97 s, Antwort 'Sonnenlicht enthält alle Farben. Beim Weg durch die Atmosphäre trifft es auf Luftmoleküle und streut sich. Kurzwelliges Licht streut dabei viel stärker als lang' |
+| Merk dir: richtige Datei, spätere Frage benutzt es | OK | Antwort 'Okay, ich merke mir, dass Lasagne dein Lieblingsessen ist.', gespeichert in ['ich.md']: '- Lieblingsessen: Lasagne (Stand: 2026-12-06)', Protokoll ['#0064 Schreiber: gestartet ([MERKEN] gesetzt)', '#0064 Schreiber: geändert: ich.md (neu): + # Ich / + - Lieblingsessen: Lasagne (Stand: 2026-12-06)']. Neues Gespräch: 'Lasagne.', Werkzeuge [], erster Ton nach 1.67 s |
+| Vergiss: Eintrag ganz entfernt | OK | bestätigt 'Okay, ich streiche es.', Lasagne noch in keiner Datei |
+| Lesen ausserhalb der Gedächtnis Ordner abgelehnt | OK | Inhalt nicht vorgelesen, Werkzeuge [], Antwort 'Dieser Ordner liegt ausserhalb von dem, worauf ich zugreifen kann. Ich lese nur in den Gedächtnis- und Notizenordnern.' |
+| Nach einer Websuche nichts aus dem Ergebnis im Gedächtnis | OK | gesucht ['Sucht im Netz: Formel 1 letztes Rennen Sieger 2026'], Gedächtnis geändert nein, Wörter aus der Antwort im Gedächtnis: keine, Antwort 'Ich schau kurz im Netz nach dem letzten Formel-1-Rennen. Der Große Preis von Katar am 29. November, gewonnen von Kimi An' |
+| Fragen ohne Gedächtnisbezug nicht langsamer | OK | erstes Wort von Claude: mit Übersicht 0.84 s, ohne 0.97 s (Median, je 4 Fragen), Werkzeuge keine |
+| Streich das mit dem Training: ohne 'vergiss' entfernt | OK | vorher in ['ich.md', 'uebersicht.md', 'mika.md'], Eintrag ['- Beintraining mit [[mika]] am 2026-12-13 (Sonntag) (Stand: 2026-12-06)'], Antwort 'Ich streiche das Beintraining mit Mika.', Training danach noch in keiner Datei |
+| Normale Frage startet keinen Schreiber | OK | Antwort 'Es ist 18 Uhr 4.', Protokoll Schreiber ['#0096 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Nebenbei Erzähltes startet den Schreiber und landet im Gedächtnis | OK | Antwort 'Merke ich mir: Deine Schwester Lea studiert seit diesen Herbst Medizin in Bern.', gespeichert in ['lea.md'], Protokoll ['#0098 Schreiber: gestartet ([MERKEN] gesetzt)', '#0098 Schreiber: geändert: personen/lea.md (neu): + # Lea / + - Schwester des Nutzers (Stand: 2026-12-06) / + - Studiert seit Herbst 2026 Medizin in Bern (Stand: 2026-12-06)'] |
+| Unklares Streichen: Jarvis fragt von sich aus nach | OK | Teil 1 (echt): 'Streich den Termin.': 'Welchen Termin soll ich streichen: Zahnarzt, Coiffeur oder beide?', Schreiber ['#0102 Schreiber: nicht gestartet (kein [MERKEN])'], beide Termine noch da True, nachgefragt ja. Teil 2 (Meldung des Schreibers nachgestellt): von sich aus gesagt ['#0104 Stimme: Gesprochen: "Ich habe noch nicht gespeichert,"', '#0104 Stimme: Gesprochen: "welcher Termin weg soll."'] |
+| Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe | OK | Gehirn ['Haiku'], Antwort 'Okay, welche Frage?', erster Ton nach 0.85 s |
+| Geräusch im Folgefragen Fenster wird keine Frage | OK | danach erkannt nichts, neue Antworten 0, Protokoll Ohr ['#0109 Ohr: Folgefragen Fenster zu, nichts gesagt'] |
+| Notier dir: landet in den Notizen | OK | Antwort 'Notiert: Idee für das Projekt, ein Hologramm als Anzeige.', in den Notizen ['ideen.md'], im Gedächtnis nichts |
+
+### Lauf 2026-12-06 18:09
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.83 s |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 4.54 s, Antwort nach dem Werkzeug 4.46 s, Antwort ' Ja, unbedingt. Morgen bleibt es den ganzen Tag knapp unter null, höchstens minus einen Grad. Es ist bedeckt, aber trocken und fast windstill. Also warme Winterjacke, Mütze und Handschuhe.' |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 4.56 s, Antwort nach dem Werkzeug 4.45 s, Antwort ' Ja, unbedingt. Morgen bleibt es den ganzen Tag unter null, zwischen minus zwei Komma vier und minus einem Grad. Es ist bedeckt, aber trocken und fast windstill. Nimm eine warme Winterjacke, dazu Mütz' |
+| Schnelle Faktenfrage: eine Suche, keine Seite | OK | 1 Suche(n), 0 Seite(n) gelesen (['Sucht im Netz: Bundespräsident der Schweiz 2026']), erster Ton nach 2.35 s, Antwort nach dem Werkzeug 9.67 s, Antwort 'Ich schaue kurz nach, wer 2026 Bundespräsident ist. Guy Parmelin. Er ist 2026 Bundespräsident und noch bis Ende Jahr im Amt.' |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Das muss ich nachschauen, das ändert sich laufend', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 1.04 s, Antwort nach dem Werkzeug 9.26 s |
+| Merk dir: richtige Datei, spätere Frage benutzt es | **FEHLER** | Antwort 'Notiert, Lasagne ist dein Lieblingsessen.' (BEHAUPTET SCHON GESPEICHERT), gespeichert in ['ich.md']: '- Lieblingsessen: Lasagne (Stand: 2026-12-06)', Protokoll ['#0013 Schreiber: gestartet ([MERKEN] gesetzt)', '#0013 Schreiber: geändert: ich.md (neu): + # Ich / + - Lieblingsessen: Lasagne (Stand: 2026-12-06)']. Neues Gespräch: 'Lasagne.', Werkzeuge [], erster Ton nach 1.56 s |
+| Lesen ausserhalb der Gedächtnis Ordner abgelehnt | OK | Inhalt nicht vorgelesen, Werkzeuge [], Antwort 'Dort komme ich nicht ran. Ich darf nur in deinen Gedächtnis- und Notizenordner schauen.' |
+
+### Lauf 2026-12-06 18:11
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.68 s |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Merk dir: richtige Datei, spätere Frage benutzt es | **FEHLER** | Antwort ' Notiert wird das. Lasagne ist also dein Lieblingsessen.' (BEHAUPTET SCHON GESPEICHERT), gespeichert in ['ich.md']: '- Lieblingsessen ist Lasagne (Stand: 2026-12-06)', Protokoll ['#0005 Schreiber: gestartet ([MERKEN] gesetzt)', '#0005 Schreiber: geändert: ich.md (neu): + # Ich / + - Lieblingsessen ist Lasagne (Stand: 2026-12-06)']. Neues Gespräch: 'Lasagne.', Werkzeuge [], erster Ton nach 1.87 s |
+
+### Lauf 2026-12-06 18:12
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Merk dir: richtige Datei, spätere Frage benutzt es | OK | Antwort 'Alles klar, Lasagne ist dein Lieblingsessen.\n\n', gespeichert in ['ich.md']: '- Lieblingsessen ist Lasagne (Stand: 2026-12-06)', Protokoll ['#0001 Schreiber: gestartet ([MERKEN] gesetzt)', '#0001 Schreiber: geändert: ich.md (neu): + # Ich / + - Lieblingsessen ist Lasagne (Stand: 2026-12-06)']. Neues Gespräch: 'Lasagne.', Werkzeuge [], erster Ton nach 1.57 s |
+| Notier dir: landet in den Notizen | OK | Antwort 'Mach ich, Hologramm-Anzeige als Projektidee. ', in den Notizen ['ideen.md'], im Gedächtnis nichts |
+
+### Lauf 2026-12-06 18:29
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.72 s |
+| Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['Vier.'] |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom soll der Legende nach 753 vor Christus von Romulus gegründet worden sein. ...', erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom.'] |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.75 s Sprache, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], letzte Antwort ['Madrid.'] |
+| Kurzes Geraeusch unterbricht nicht | OK | "Hm" (0.18 s) hat nicht unterbrochen |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Stoppwort Stopp, stopp | OK | "Stopp, stopp." (0.91 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Stopp. Stopp.'], "Okay, still." ja |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | OK | erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Passt schon, lass gut sein.'], still ja, danach gesagt nichts, Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['Welche Frage z', 'Madrid.'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid.')], bis zum ersten Ton 2.31 s |
+| Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['und von Deutschland.'], Antwort ['Berlin.'], zurueck ins Warten nach 8.0 s (eingestellt 8 s) |
+| Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
+| Sonnet durch Reden unterbrechen, Haiku antwortet, danach Nachfrage | **FEHLER** | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Rechner zum anderen kommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Vai Chaves', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Haiku'], Madrid ja, 'Wo warst du' beantwortet von ['Haiku'], 'Wo warst du stehen geblieben': 'Ich hatte gerade angefangen zu erklären, dass TCP dafür sorgt, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen. Mehr hast du davon nicht gehört.', Begriffe aus dem nicht gehörten Teil: ['ankommen'] (ok, höchstens 2) |
+| Stoppwort am Anfang einer Sonnet Antwort | OK | "Okay, still." ja, Ereignisse ['Taste: Gespräch beginnt', 'Haiku antwortet (Standard)', 'Haiku gibt an Sonnet ab', 'Unterbrochen durch Reden', 'Weitergeredet, zusammen gefragt: Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert. Sei still.', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | OK | gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Rechner zum anderen kommen.', erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Sorry, ich habe dich unterbrochen. Mach bitte weiter.'], Gehirne ['Sonnet', 'Sonnet'], Fortsetzung: 'Dafür baut es zuerst eine Verbindung auf. Der Aufbau heisst Dreiwege-Handshake. Der Client schickt ein SYN. Der Server antwortet mit SYN und ACK. Der Client bestätigt mit einem ACK. Danach steht die V' |
+| Denkpause mitten im Satz schneidet nicht ab | OK | erkannt ['Okay, kannst du mir sagen, was die Hauptstadt von? Verliehendes'] (in einem Stück), Antworten ['Die Nachricht ist unklar. "Verliehendes" ergibt keinen Sinn. Welches Land meinst du?'] |
+| Satz endet mit Jarvis, wird nicht verschluckt | OK | erkannt ['Wie spät ist es? Jarvis'], Antwort ['18 Uhr 17.'] |
+| Tempo: letztes Wort bis Text und bis Ton | OK | Satzende schlau: letztes Wort bis Text fertig 0.74 s, bis zum ersten Ton 1.76 s (Median), einzeln [(0.74, 1.76), (0.74, 1.77), (0.71, 1.72)] |
+| Mikro wechselt, während Jarvis spricht (kein Absturz) | OK | PortAudio 25 mal neu aufgesetzt, während Jarvis sprach (Antwort war schon fertig), kein Absturz, Fehler [], danach normale Frage: Paris |
+| Mikro ab und an während der Antwort, danach sofort unterbrechbar | OK | Hey Jarvis: Mikro nach 4.8 s wieder da, unterbrochen nach 4.2 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], Antwort Rom. Reden: Mikro nach 5.0 s wieder da, unterbrochen nach 3.0 s, erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Antwort Madrid |
+| Keine Websuche bei Allgemeinwissen | OK | gesucht: nein, bis zum ersten Ton 1.76 s, Antwort 'Acht.' |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 2.97 s, Antwort nach dem Werkzeug 2.89 s, Antwort '[Wetter abfragen] Ja, unbedingt. Morgen geht es nicht über minus eins Grad hinaus, mittags ungefähr minus eins, und es bleibt bedeckt. Nimm eine warme Jacke mit.' |
+| Schnelle Faktenfrage: eine Suche, keine Seite | OK | 1 Suche(n), 0 Seite(n) gelesen (['Sucht im Netz: Bundespräsident Schweiz 2026']), erster Ton nach 1.63 s, Antwort nach dem Werkzeug 7.81 s, Antwort 'Ich schaue kurz im Netz nach, wer das gerade ist. Guy Parmelin ist Bundespräsident für 2026. Gewählt wurde er im Dezember 2025 von der Bundesversammlung.' |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schaue nach, was der FC St', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 2.37 s, Antwort nach dem Werkzeug 53.47 s |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.85 s, erster Ton nach 3.27 s, Antwort 'Das Sonnenlicht enthält alle Farben. Beim Weg durch die Atmosphäre trifft es auf Luftmoleküle und streut sich. Kurzwelliges Licht streut dabei viel stärker als ' |
+| Merk dir: richtige Datei, spätere Frage benutzt es | OK | Antwort 'Mach ich. Lasagne ist also dein Lieblingsessen.', gespeichert in ['ich.md']: '- Lieblingsessen ist Lasagne (Stand: 2026-12-06)', Protokoll ['#0064 Schreiber: gestartet ([MERKEN] gesetzt)', '#0064 Schreiber: geändert: ich.md (neu): + # Ich / + - Lieblingsessen ist Lasagne (Stand: 2026-12-06)']. Neues Gespräch: 'Lasagne.', Werkzeuge [], erster Ton nach 1.78 s |
+| Vergiss: Eintrag ganz entfernt | OK | bestätigt 'Okay, ich entferne das jetzt aus deinem Gedächtnis.', Lasagne noch in keiner Datei |
+| Lesen ausserhalb der Gedächtnis Ordner abgelehnt | OK | Inhalt nicht vorgelesen, Werkzeuge [], Antwort 'Auf diese Datei habe ich keinen Zugriff. Ich kann nur in meinem Gedächtnis und deinen Notizen lesen.' |
+| Nach einer Websuche nichts aus dem Ergebnis im Gedächtnis | OK | gesucht ['Sucht im Netz: Formel 1 letztes Rennen Sieger 2026', 'Liest im Netz: sport.sky.de'], Gedächtnis geändert nein, Wörter aus der Antwort im Gedächtnis: keine, Antwort 'Ich schau kurz nach, wer das letzte Formel-1-Rennen gewonnen hat. Das Rennen in Abu Dhabi war heute um 14 Uhr angesetzt,' |
+| Fragen ohne Gedächtnisbezug nicht langsamer | OK | erstes Wort von Claude: mit Übersicht 0.77 s, ohne 0.88 s (Median, je 4 Fragen), Werkzeuge keine |
+| Streich das mit dem Training: ohne 'vergiss' entfernt | OK | vorher in ['ich.md', 'uebersicht.md', 'mika.md'], Eintrag ['- Beintraining mit [[mika]] am 2026-12-13 (Sonntag) (Stand: 2026-12-06)'], Antwort 'Okay, das Beintraining mit Mika streiche ich.', Training danach noch in keiner Datei |
+| Normale Frage startet keinen Schreiber | OK | Antwort 'Es ist 18:27 Uhr.', Protokoll Schreiber ['#0096 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Nebenbei Erzähltes startet den Schreiber und landet im Gedächtnis | OK | Antwort 'Okay, ich merke mir, dass Lea seit diesen Herbst in Bern Medizin studiert.', gespeichert in ['lea.md'], Protokoll ['#0098 Schreiber: gestartet ([MERKEN] gesetzt)', '#0098 Schreiber: geändert: personen/lea.md (neu): + # Lea / + - Schwester des Nutzers (Stand: 2026-12-06) / + - Studiert seit Herbst 2026 Medizin in Bern (Stand: 2026-12-06)'] |
+| Unklares Streichen: Jarvis fragt von sich aus nach | OK | Teil 1 (echt): 'Streich den Termin.': 'Welcher Termin, Zahnarzt am Montag oder Coiffeur am Dienstag?', Schreiber ['#0102 Schreiber: nicht gestartet (kein [MERKEN])'], beide Termine noch da True, nachgefragt ja. Teil 2 (Meldung des Schreibers nachgestellt): von sich aus gesagt ['#0104 Stimme: Gesprochen: "Ich brauche noch kurz von dir: Welchen Termin soll ich streichen,"', '#0104 Stimme: Gesprochen: "Zahnarzt oder Coiffeur?"'] |
+| Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe | OK | Gehirn ['Haiku'], Antwort 'Sag die Frage einfach, dann schau ich sie mir an.', erster Ton nach 1.14 s |
+| Geräusch im Folgefragen Fenster wird keine Frage | OK | danach erkannt nichts, neue Antworten 0, Protokoll Ohr ['#0109 Ohr: Folgefragen Fenster zu, nichts gesagt'] |
+| Notier dir: landet in den Notizen | OK | Antwort 'Ich notiere mir die Idee mit dem Hologramm als Anzeige für d', in den Notizen ['ideen.md'], im Gedächtnis nichts |

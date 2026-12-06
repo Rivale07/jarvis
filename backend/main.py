@@ -471,6 +471,8 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         elif name in ("Read", "Grep", "Glob"):
             ziel = eingabe.get("file_path") or eingabe.get("pattern") or eingabe.get("path") or ""
             text = f"Schaut im Gedächtnis nach: {Path(str(ziel)).name or ziel}"
+            # Im Protokoll alles, was er wollte (Pfad und Muster), damit Ablehnungen nachvollziehbar sind
+            protokoll.eintrag(wahl.modell.capitalize(), f"{name} {json.dumps(eingabe, ensure_ascii=False)}")
         else:
             text = f"Werkzeug: {name}"
         suchen.append(text)

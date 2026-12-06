@@ -37,6 +37,9 @@ def ohne_links(satz: str) -> str:
     "[SRF](https://srf.ch/...)" wird zu "SRF", eine nackte Adresse faellt ganz weg,
     "python.org/downloads" wird zu "python.org"."""
     satz = _MD_LINK.sub(r"\1", satz)
+    # 6i: Text in eckigen Klammern ist nie zum Vorlesen (Steuerzeichen, Notizen von Claude wie
+    # "[Wetter-Tool nötig, ...]", Schlusslauf 2026-12-06). Formatregel, keine Bedeutung.
+    satz = re.sub(r"\[[^\]]*\]", "", satz)
     satz = _ADRESSE.sub("", satz)
     satz = _PFAD.sub(r"\1", satz)
     return re.sub(r"\s+([.,:;!?])", r"\1", re.sub(r"\s{2,}", " ", satz)).strip()

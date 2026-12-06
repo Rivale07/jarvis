@@ -48,7 +48,8 @@ SAETZE = {
     # ("Ciao, ciao", "Sexy"), "Sei still!" 12 von 12 (Probe 2026-12-03, Tempo und Beginn variiert)
     "sei_still": "Sei still!",
     # Ruhe (6h): kein Stoppwort aus der Liste, Haiku erkennt selbst, dass Oliver nur Ruhe will
-    "ruhe": "Lass gut sein.",
+    # "Lass gut sein." hoert Whisper von der Teststimme als "Das wird sein." (0 von 8, Probe 2026-12-06)
+    "ruhe": "Passt schon, lass gut sein.",
     # Fortsetzung (6h): erst ein Satz mit Punkt, Denkpause, dann weiter. Muss eine Frage werden.
     "teil1": "Okay, ich hab da eine Frage zu Spanien.",
     "teil2": "Was ist dort eigentlich die Hauptstadt?",
@@ -879,7 +880,11 @@ def _neuer_prozess() -> None:
 def _behauptet_gespeichert(antwort: str) -> bool:
     """6i: Jarvis darf nicht behaupten, es sei schon gespeichert, bevor der Schreiber fertig ist."""
     import re
-    return bool(re.search(r"\b(gespeichert|erledigt|eingetragen|notiert|abgespeichert|vermerkt)\b", antwort.lower()))
+    t = antwort.lower()
+    # "Notiert wird das." und "Ich werde es eintragen" sagen, dass es noch passiert: ehrlich
+    t = re.sub(r"\b(notiert|gespeichert|eingetragen|vermerkt|erledigt)\s+(wird|werde)\b", "", t)
+    t = re.sub(r"\b(wird|werde|werden)\b[^.!?]*\b(notiert|gespeichert|eingetragen|vermerkt|erledigt)\b", "", t)
+    return bool(re.search(r"\b(gespeichert|erledigt|eingetragen|notiert|abgespeichert|vermerkt)\b", t))
 
 
 async def fall_kein_schreiber(f: Fenster):
@@ -1072,7 +1077,8 @@ async def fall_gedaechtnis_tempo(f: Fenster):
 async def fall_ansage(f: Fenster):
     """Vor der Suche sagt Claude selbst etwas Passendes, nicht der feste Notsatz."""
     from backend import config as c
-    d, suchen, anzeige, antworten = await _frage_mit_suche(f, "resultat")
+    # Getippt: "St. Gallen" hoert Whisper von der Teststimme als "SD Guy" (gibt es nicht), hier geht es um die Ansage
+    d, suchen, anzeige, antworten = await _frage_mit_suche(f, "resultat", getippt=True)
     antwort = antworten[-1] if antworten else ""
     ansage = antwort.strip().split(".")[0] if antwort else ""
     ok = d is not None and bool(suchen) and d.get("ansage") is True and not d.get("notsatz")

@@ -44,6 +44,8 @@ Grundsätze (ab 2026-12-02):
 ## Kleinkram
 Wird alle zwei, drei Schritte in einer Runde erledigt.
 - [ ] Später: Prüfen, ob Jarvis nach einem Stoppwort aus der Liste etwas laut sagt. Falls ja, gar nichts sagen
+- [ ] Beobachten (6i): "Wo warst du stehen geblieben" gibt Haiku trotz Vorspann nicht immer an Sonnet ab (6 von 7 in 6i), wenn nicht, nennt er Nicht-Gehörtes. Idee falls es im Alltag auffällt: solange eine abgebrochene Sonnet-Antwort offen ist, die nächste Frage gleich Sonnet geben (kostet Limit)
+- [ ] Beobachten (6i): Haiku schreibt beim Merken manchmal "Notiert," (behauptet ein fertiges Ergebnis), Prompt nachgeschärft
 - [ ] Beobachten: Haiku gibt "Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom" manchmal an Sonnet ab (passt zur Regel, kostet Limit)
 
 Erledigt in 6i: "Wo warst du stehen geblieben" geht an Sonnet (3 von 3 richtig), `privat\memory` gelöscht.
