@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Jarvis</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section id="zustand" data-zustand="getrennt">
+      <div id="punkt"></div>
+      <div id="zustand-text">
+        <div id="zustand-name">Verbinde ...</div>
+        <div id="zustand-info"></div>
+        <div id="mikro"></div>
+        <div id="restzeit"><div id="restzeit-balken"></div></div>
+      </div>
+      <div id="knoepfe">
+        <button id="reden" type="button">Reden <small>(Leertaste)</small></button>
+        <button id="pause" type="button">Pausieren</button>
+      </div>
+    </section>
+    <ul id="ereignisse"></ul>
+    <div id="verlauf"></div>
+    <form id="eingabe">
+      <input id="text" placeholder="Hier tippen und Enter, oder Leertaste zum Reden" autocomplete="off" disabled>
+    </form>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

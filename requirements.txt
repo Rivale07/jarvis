@@ -1,0 +1,16 @@
+# Nur was Schritt 1 und 2 brauchen. Weitere Pakete kommen mit ihrem Schritt dazu.
+# Noch nicht auf deinem PC getestet, Versionen bewusst offen.
+sounddevice
+numpy
+websockets
+silero-vad
+faster-whisper
+# GPU fuer faster-whisper (ctranslate2 braucht cuBLAS und cuDNN 9 fuer CUDA 12)
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10
+# Stimme (Schritt 3), Modell de_DE-thorsten-high liegt in data/models/piper
+piper-tts
+# Schritt 4: Wake Word (Modelle in data/models/openwakeword), Taste fuer ueberall, Tray Symbol
+openwakeword
+keyboard
+pystray

@@ -1,0 +1,42 @@
+# Jarvis: was NICHT ins Repository kommt
+
+# Persoenliches: Persona, Gedaechtnis, Notizen. Bleibt nur in der Sicherung (scripts\sicherung.ps1)
+privat/
+# Zugangsdaten
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*token*
+*secret*
+credentials*.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Werkzeuge von aussen (git, gh), tragbar heruntergeladen
+werkzeuge_extern/
+
+# Logs, Ablaufprotokoll, Zeiten
+data/logs/
+data/protokoll/
+*.log
+
+# Modelle und erzeugte Audiodateien
+data/models/
+models/
+*.onnx
+*.pt
+*.wav
+data/audio/
+
+# Hoerproben (gross, jederzeit neu erzeugbar mit scripts/hoertest/)
+data/hoerproben/
+data/hoerproben_woerterbuch/
+
+# Testordner und alte Arbeitsordner
+data/test_gedaechtnis/
+data/gehirn/

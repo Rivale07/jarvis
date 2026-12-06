@@ -1,0 +1,67 @@
+body { margin: 0; background: #0a0f1c; color: #cfe6ff; font: 16px system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 24px; }
+
+/* Zustand: was Jarvis gerade tut. Farbe pro Zustand ueber --farbe */
+#zustand { --farbe: #2f5d9e; display: flex; align-items: center; gap: 18px; padding: 16px 18px;
+  background: #111a2e; border: 1px solid #24406b; border-left: 6px solid var(--farbe); border-radius: 10px; }
+#zustand[data-zustand="wartet"]       { --farbe: #2f5d9e; }
+#zustand[data-zustand="hoert"]        { --farbe: #3fbf6f; }
+#zustand[data-zustand="folgefrage"]   { --farbe: #3fbf6f; }
+#zustand[data-zustand="erkennt"]      { --farbe: #d0a840; }
+#zustand[data-zustand="denkt"]        { --farbe: #d0a840; }
+#zustand[data-zustand="sucht"]        { --farbe: #d0a840; }
+#zustand[data-zustand="spricht"]      { --farbe: #5fa8ff; }
+#zustand[data-zustand="unterbrochen"] { --farbe: #ff8a5c; }
+#zustand[data-zustand="pausiert"]     { --farbe: #777; }
+#zustand[data-zustand="getrennt"]     { --farbe: #a03040; }
+#zustand[data-zustand="kein_mikro"]   { --farbe: #e0503c; }
+#zustand[data-zustand="werkzeug"]     { --farbe: #b07fff; }
+
+#punkt { width: 28px; height: 28px; border-radius: 50%; background: var(--farbe); flex: none; }
+#zustand[data-zustand="hoert"] #punkt,
+#zustand[data-zustand="folgefrage"] #punkt { animation: pulsieren 1.2s ease-in-out infinite; }
+#zustand[data-zustand="erkennt"] #punkt,
+#zustand[data-zustand="denkt"] #punkt { animation: blinken 0.8s ease-in-out infinite; }
+#zustand[data-zustand="sucht"] #punkt { animation: blinken 0.8s ease-in-out infinite; }
+#zustand[data-zustand="spricht"] #punkt { animation: sprechen 0.5s ease-in-out infinite alternate; }
+@keyframes pulsieren { 0%, 100% { box-shadow: 0 0 0 0 var(--farbe); } 50% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes blinken { 50% { opacity: 0.35; } }
+@keyframes sprechen { from { transform: scale(0.85); } to { transform: scale(1.1); } }
+
+#zustand-text { flex: 1; min-width: 0; }
+#zustand-name { font-size: 22px; font-weight: 600; color: var(--farbe); }
+#zustand-info { font-size: 13px; opacity: 0.75; margin-top: 2px; }
+#mikro { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+#restzeit { height: 4px; margin-top: 8px; background: #1c2a45; border-radius: 2px; overflow: hidden; visibility: hidden; }
+#restzeit.an { visibility: visible; }
+#restzeit-balken { height: 100%; width: 100%; background: var(--farbe); }
+
+#knoepfe { display: flex; flex-direction: column; gap: 6px; }
+#knoepfe button { padding: 8px 14px; background: #16305a; color: inherit; border: 1px solid #2f5d9e;
+  border-radius: 8px; font: inherit; font-size: 14px; cursor: pointer; }
+#knoepfe button:disabled { opacity: 0.4; cursor: default; }
+#reden.aktiv { background: #2f7d4f; border-color: #4fbf7f; }
+#pause.an { background: #444; border-color: #888; }
+#reden small { opacity: 0.7; }
+
+/* Ereignisse: kurze Meldungen, spaeter auch von Werkzeugen */
+#ereignisse { list-style: none; margin: 8px 0 0; padding: 0 4px; font-size: 12px; opacity: 0.6; min-height: 16px; }
+#ereignisse li { padding: 1px 0; }
+#ereignisse li b { font-weight: 500; opacity: 0.8; margin-right: 6px; }
+
+#verlauf { min-height: 55vh; margin-top: 12px; }
+.du, .jarvis, .fehler { padding: 10px 12px; margin: 8px 0; border-radius: 8px; }
+.du { background: #111a2e; }
+.jarvis { background: #13284a; border-left: 3px solid #4f8fdf; }
+.jarvis.unterbrochen { border-left-color: #ff8a5c; }
+/* Schild: welches Gehirn geantwortet hat */
+.gehirn { display: inline-block; font-style: normal; font-size: 11px; padding: 1px 7px; margin-bottom: 4px;
+  border-radius: 9px; background: #1c3358; color: #9cc4ff; }
+.gehirn.sonnet { background: #3a2a55; color: #d4b8ff; }
+.gehirn + span { display: block; }
+.jarvis.unterbrochen small { color: #ffb08f; opacity: 0.9; }
+.fehler { background: #3a1620; color: #ffc9d2; }
+.du small, .jarvis small { display: block; margin-top: 4px; opacity: 0.6; font-size: 12px; }
+.jarvis small b.gut { color: #7fe0a0; }
+.jarvis small b.langsam { color: #ffb070; }
+#text { width: 100%; padding: 12px; background: #111a2e; color: inherit; border: 1px solid #24406b; border-radius: 8px; box-sizing: border-box; }

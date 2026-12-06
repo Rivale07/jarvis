@@ -1,0 +1,70 @@
+# Aussprache Woerterbuch fuer die Stimme von Jarvis (Thorsten)
+#
+# Gilt nur fuer die Stimme. Im Fenster und fuer Claude steht immer das richtige Wort.
+# Aenderungen gelten sofort, ohne Neustart. Zeilen mit # am Anfang sind ausgeschaltet.
+# Gross und klein ist egal. Gesucht wird am Wortanfang, Endungen bleiben dran:
+# "Updates" wird mit dem Eintrag "Update" gesprochen, "Serverraum" mit dem Eintrag "Server".
+#
+# Zwei Arten von Eintraegen, eine Zeile pro Wort:
+#
+#   1. Umschreibung: so schreiben, wie es klingen soll.
+#        Huffman = Haffmen
+#
+#   2. Lautschrift: in doppelten eckigen Klammern, Zeichen aus dem Lautalphabet (IPA).
+#        Huffman = [[hˈafmən]]
+#      ˈ steht vor der betonten Silbe, ː macht den Laut davor lang.
+#      Nur deutsche Laute verwenden, Thorsten kennt keine englischen. Erlaubt sind:
+#        a b d e f h i j k l m n o p r s t u v x y z ç ø ŋ œ ɑ ɔ ə ɛ ɜ ɡ ɪ ʃ ʊ ʏ ʒ ˈ ˌ ː
+#      Beispiele: ʃ wie "sch", ç wie in "ich", x wie in "ach", ŋ wie in "lang", ə wie in "bitte",
+#      ɜ wie in "Vater" (das -er), ɪ wie in "Kind", ʊ wie in "Hund", ɛ wie in "Bett", ɔ wie in "Sonne",
+#      aɪ wie in "Ei", aʊ wie in "Haus", ɔø wie in "Euro", dʒ wie in "Dschungel", z wie in "Sonne" (weich).
+#      Einen Vorschlag fuer ein neues Wort macht (im Projektordner):
+#        .\.venv\Scripts\python.exe -m scripts.lautschrift "Wort"
+#      Er nimmt die englische Aussprache und ersetzt englische Laute durch die naechsten deutschen
+#      (englisches w wird v, th wird s oder d, englisches r wird r).
+#
+# Umschalten pro Wort: Die aktive Zeile mit # ausschalten, die andere Zeile ohne # einschalten.
+# Hoerproben aller Eintraege: data\hoerproben_woerterbuch\index.html
+
+Claude Code = Klohd Kohd
+# Claude Code = [[klˈɔːd kˈoːd]]
+Claude = Klohd
+# Claude = [[klˈɔːd]]
+Huffman = Haffmen
+# Huffman = [[hˈafmən]]
+JavaScript = Dschawa Skript
+# JavaScript = [[dʒˈɑːvə skrˈɪpt]]
+Python = Paiten
+# Python = [[pˈaɪsən]]
+Router = Ruter
+# Router = [[rˈaʊtɜ]]
+GitHub = Git Habb
+# GitHub = [[ɡˈɪt hˈab]]
+YouTube = Jutjub
+# YouTube = [[juː tˈuːb]]
+Cloud = Klaud
+# Cloud = [[klˈaʊd]]
+Update = Apdeit
+# Update = [[ˈapdeɪt]]
+Server = Sörwer
+# Server = [[sˈɜːvɜ]]
+Deployment = Diploiment
+# Deployment = [[dɪplˈɔømənt]]
+Pull Request = Pull Rikwest
+# Pull Request = [[pˈʊl rɪkvˈɛst]]
+Browser = Brauser
+# Browser = [[brˈaʊzɜ]]
+Download = Daunloud
+# Download = [[dˈaʊnloːd]]
+Software = Softwer
+# Software = [[sˈɔftvɛr]]
+Docker = Dokker
+# Docker = [[dˈɑːkɜ]]
+Linux = Linnux
+# Linux = [[lˈɪnaks]]
+Windows = Windous
+# Windows = [[vˈɪndoːz]]
+Backup = Bäckapp
+# Backup = [[bˈɛkap]]
+Firewall = Feierwoll
+# Firewall = [[fˈaɪɜvɔːl]]

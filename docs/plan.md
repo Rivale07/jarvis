@@ -1,0 +1,160 @@
+# Plan
+
+Regeln:
+- Der nächste Schritt startet erst, wenn der vorherige getestet ist.
+- **Testregel (ab 2026-12-02, ersetzt "nach jeder Änderung kompletter Ablauftest"):**
+  1. Nach jeder Änderung nur ein schneller Test: die Fälle, die den geänderten Teil betreffen, plus die
+     Grundfälle (Jarvis startet, normale Frage, Stopp), z. B.
+     `.\.venv\Scripts\python.exe -m scripts.ablauf_test normale_frage stoppwort <betroffene Fälle>`.
+  2. Einmal am Ende jeder Runde der komplette Ablauftest (`.\.venv\Scripts\python.exe -m scripts.ablauf_test`),
+     bevor Oliver die Zusammenfassung bekommt. Der muss ganz grün sein.
+  3. Teure Fälle (Wahltest A3 mit 20 Fragen, gründliche News Suche, Gedächtnis mit Sonnet) nur, wenn genau
+     dieser Teil geändert wurde, auch im Schlusslauf (ab 2026-12-03). Im Ablauftest sind sie markiert und
+     laufen nur mit `--teuer news,gedaechtnis` (Schlusslauf 6g dauerte 35 Minuten).
+  Grund: Testen machte grob die Hälfte der Rundenzeit aus und frisst das Abo Limit.
+- Eine Testwoche gibt es nicht. Oliver nutzt Jarvis, sobald er etwas bringt. Probleme fallen im Alltag auf.
+
+Grundsätze (ab 2026-12-02):
+1. **Kleinkram Regel:** Sofort gefixt wird nur, was abstürzt, Daten kaputtmacht oder Oliver im normalen Gebrauch nervt.
+   Alles andere kommt auf die Liste "Kleinkram" (unten) und wird alle zwei, drei Schritte in einer einzigen Runde
+   erledigt. Die Testliste pro Runde enthält nur die neuen Sachen, den Rest deckt der Ablauftest ab.
+2. **Werkzeuge:** Was Claude Code schon eingebaut hat, wird benutzt (Read, Grep, Glob, WebSearch, WebFetch usw.).
+   Eigene Werkzeuge nur, wo das Eingebaute nicht reicht (Wetter) oder zu mächtig wäre (Bash für die PC Steuerung).
+3. **Claude entscheidet selbst:** Statt fester Regeln im Jarvis Code entscheidet Claude selbst (Suchtiefe, Gehirn
+   Wahl, Ansagen). Ob das gut klappt, zeigt sich beim Benutzen.
+4. **Bedeutung erkennt die KI (ab 2026-12-03):** Was Oliver meint (merken, streichen, ändern, nachschlagen,
+   abgeben, wie gründlich suchen, ob er nur Ruhe will usw.), entscheidet Claude, keine Stichwortlisten im Code.
+   Der Code entscheidet nur:
+   - was erlaubt ist (Ordner, Werkzeuge, Rechte). Das darf nie die KI entscheiden, wegen eingeschleuster
+     Anweisungen aus dem Netz.
+   - das Wake Word (lokales Modell, hört dauernd mit, kann nicht über Claude laufen).
+   Hinweise für Whisper (Namen, Befehlswörter) sind Wortschatz, keine Auslöser, die bleiben. Die Stoppwortliste
+   bleibt nur als Abkürzung für ganz eindeutige Fälle ("Stopp", "Ruhe", "Sei still", "Halt").
+
+## Ziel für "gut genug"
+- Von 20 normalen Sätzen werden 19 richtig erkannt. Richtig heisst: die Bedeutung stimmt, auch wenn einzelne Wörter abweichen
+- Das Tempo ist für Oliver gut genug (das Ziel "unter 2 Sekunden" ist seit 2026-12-02 gestrichen)
+
+## Kleinkram
+Wird alle zwei, drei Schritte in einer Runde erledigt.
+- [ ] Später: Prüfen, ob Jarvis nach einem Stoppwort aus der Liste etwas laut sagt. Falls ja, gar nichts sagen
+- [ ] **Nicht gelöst in 6h:** "Sonnet unterbrechen, dann Wo warst du stehen geblieben": Haiku nennt manchmal Teile, die nie zu hören waren ("Bei der Flusskontrolle"). Trotz schärferem Hinweis etwa 2 von 9 Läufen rot. Idee: Fragen zu einer abgebrochenen Sonnet-Antwort gibt Haiku an Sonnet ab, Sonnet hält sich in den Proben besser an den Hinweis (kostet etwa 0,7 s)
+- [ ] Beobachten: Haiku gibt "Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom" manchmal an Sonnet ab (passt zur Regel, kostet Limit)
+
+Erledigt in 6h: Bundespräsident wird jetzt gesucht (ist die neue Faktenfrage im Ablauftest), Wortlaut des Hinweises nach dem Unterbrechen nachgeschärft (Wackler "Wo warst du stehen geblieben", Haiku über den Hintergrund), "Sei still!" als Testsatz, Faktenfrage eindeutig, Wetter ohne Ansage.
+
+## Schritte
+
+- [x] **0. Grundgerüst** Repo steht, venv läuft, `python -m backend.main` startet ohne Fehler
+- [x] **1. Reden zu Text** Taste drücken, reden, Text erscheint im Fenster
+- [x] **2. Text zu Claude** Antwort streamt ins Fenster, Texteingabe geht auch
+- [x] **3. Antwort sprechen** Satz für Satz, lokal (Piper Thorsten), Grafikkarte wecken beim Reden
+- [x] **3a. Persona** `privat/persona.md` als Systemprompt, technische Hinweise hängt der Code an
+- [x] **4. Alltagstauglich** Wake Word "Hey Jarvis", Strg+Alt+J, Unterbrechen (Wake Word, Taste, Reden), Stoppwörter,
+  Folgefragen 8 s, Autostart, Tray Symbol, Desktop Verknüpfung, Testmodus mit Ablauftest
+- [x] **5. Anzeige** Zustände im Fenster und im Tray. Werkzeug Ereignisse kommen mit Schritt 10
+- [x] **6. Zwei Gehirne** Haiku Standard, Sonnet für echtes Denken, ein gemeinsames Gespräch, Füllwort, schlaues Satzende,
+  "mach weiter". Einzelheiten in `docs/entscheidungen.md`
+
+### 6b Korrekturen nach Olivers erstem Test (2026-11-30), von Oliver getestet
+- [x] Blinder Wahltest (9 von 20), Vorlesen im Systemprompt, "Jarvis" allein, "mach weiter", Hinweis nach Unterbrechen, Schreibaufträge an Sonnet
+
+### 6c Zweite Runde (2026-11-30), von Oliver getestet
+- [x] Füllwort erst nach 2 s, schlaues Satzende, Wahl auf die eigentliche Frage, Falle "Satz endet mit Jarvis", Mikro erholt sich selbst, Desktop Verknüpfung, Interface Ideen notiert
+- Die Regel "kurz heisst höchstens drei Sätze" (6c.4) ist mit 6e wieder entfernt
+
+### 6d Dritte Runde (2026-11-30), von Oliver getestet
+- [x] Mikro Wechsel mit Anzeige, Tray Symbol (Fehler ins Log), kein Doppelstart, Plan umgestellt, Aussprache Wörterbuch, Hörtest Stimmen
+- "kurz" mit Hinweis und Notbremse (6d.2) hat bei Oliver nicht gegriffen und ist mit 6e entfernt
+
+### 6e Vierte Runde (Auftrag vom 2026-12-01), von Oliver getestet
+Selbständig, ohne Stopp. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen.
+- [x] 6e.0 Sicherung `D:\Jarvis-Sicherung\6e` (robocopy, ohne .venv, Modelle und Testumgebungen)
+- [x] 6e.1 Absturz: Ursache gefunden, Wiedergabe umgebaut, Wächter startet Jarvis nach einem Absturz neu, neuer Ablauffall "Mikro wechselt, während Jarvis spricht" (von Oliver noch nicht getestet)
+- [x] 6e.2 "kurz" komplett entfernt
+- [x] 6e.3 Wörterbuch mit Umschreibung oder Lautschrift, Hörproben `data/hoerproben_woerterbuch/index.html`, Testumgebungen gelöscht (von Oliver noch nicht getestet)
+- [x] 6e.4 Plan angepasst (dieser Plan)
+- [x] 6e.5 Kompletter Ablauftest 16 von 16, Jarvis über die Verknüpfung neu gestartet (Wächter und Jarvis laufen)
+
+Von Oliver getestet (2026-12-01): kein Absturz beim Abstecken, Beenden übers Tray ohne Neustart, Pausen, Unterbrechen, Antwortlänge ok.
+
+### 6f Fünfte Runde (Auftrag vom 2026-12-01)
+Selbständig, ohne Stopp ausser bei 6f.5b. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen.
+- [x] 6f.0 Sicherung `D:\Jarvis-Sicherung\6f`
+- [x] 6f.1 Mikro nach dem Einstecken sofort zurück: Vorleser macht vor dem nächsten Satz Platz, Zuhören beim Antworten gibt nicht mehr auf, Wake Word versucht es alle 0,5 s statt 3 s. Neuer Ablauffall "Mikro ab und an während der Antwort" (mit altem Code rot, mit neuem grün)
+- [x] 6f.2 Gelöscht: XTTS auf C: (1,75 GB), Qwen3 und Pocket in `data\models\hf` (4,88 GB)
+- [x] 6f.3 Log begrenzt (5 MB, eine alte Datei), Wiederholungen zusammengefasst, Kopf nur einmal
+- [x] 6f.4 Schritt 7 abgehakt
+- [x] 6f.5a Websuche (Schritt 8), Ablauffälle "Websuche bei Aktuellem" und "Keine Websuche bei Allgemeinwissen"
+- [x] 6f.5b Vorschlag Memory in `docs/vorschlag_memory.md`. **STOPP: Oliver entscheidet**
+
+Von Oliver getestet (2026-12-02): Allgemeinwissen ohne Suche, Datei ablehnen, Headset ab und an mit Unterbrechen ok. Wetter über die Websuche unbrauchbar, dafür kommt das Wetter Werkzeug (6g).
+
+### 6g Sechste Runde (Auftrag vom 2026-12-02)
+Selbständig, ohne Stopp. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen.
+- [x] 6g.0 Sicherung `D:\Jarvis-Sicherung\6g`
+- [x] 6g.1 Grundsätze und Kleinkram Liste im Plan, Ziel "unter 2 Sekunden" gestrichen (auch in CLAUDE.md), Stoppwörter "reicht", "genug"
+- [x] 6g.2 Wetter Werkzeug (Open-Meteo, ICON-CH, eigener kleiner MCP Server), Suchtiefe entscheidet Claude, eigene Ansagen vor Werkzeugen
+- [x] 6g.3 Gehirn Wahl: Haiku antwortet zuerst und gibt selbst an Sonnet ab. Wahltest A3 echt: 19 von 20 (vorher 9 von 20)
+- [x] 6g.4 Gedächtnis (Schritt 8b): Textdateien in `privat\gedaechtnis\` und `privat\notizen\`, Lesen durch Claude, Schreiben durch Sonnet im Hintergrund, Sicherung `scripts\sicherung.ps1`
+- [x] 6g.5 Ablauffälle, Zeiten gemessen. Kompletter Ablauftest: 26 von 29 grün, die 3 roten sind Wackler (siehe Kleinkram), einzeln wiederholt: "Sei still" und "Sonnet unterbrechen" danach grün, "Schnelle Faktenfrage" weiter rot
+- [x] 6g.6 Oliver hat entschieden: Wackler in der Kleinkram Runde 6h
+
+Von Oliver getestet (2026-12-03): Wetter, News, Gehirn Wahl, Gedächtnis grundsätzlich ok. Probleme siehe 6h.
+
+### 6h Siebte Runde mit Kleinkram (Auftrag vom 2026-12-03)
+Selbständig, ohne Stopp bis 6h.6. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen.
+- [x] 6h.0 Sicherung `D:\Jarvis-Sicherung\6h` mit `scripts\sicherung.ps1` (vorher als "test" geprüft und gelöscht)
+- [x] 6h.1 Weiterreden vor der ersten echten Antwort ist Fortsetzung, nicht neue Frage. Jarvis fängt nicht an zu sprechen, solange Oliver redet
+- [x] 6h.2 Wortschatz für Whisper (Namen aus dem Gedächtnis, Befehlswörter), nur bei Aufnahmen ab 1,5 s
+- [x] 6h.3 Speichern: Jarvis bestätigt nur kurz, Schreiber ohne Stichwortfilter, fragt bei Unklarem nach
+- [x] 6h.4 Grundsatz "Bedeutung erkennt die KI": Stichwortlisten ersetzt (Liste in `docs/entscheidungen.md`), Ruhe erkennt Haiku ([RUHE], Jarvis sagt nichts). Wahltest A3: 20 von 20
+- [x] 6h.5 Kleinkram Liste abgearbeitet (ausser "Wo warst du stehen geblieben", siehe Kleinkram), Testregel angepasst (teure Fälle mit `--teuer`). Schlusslauf: 25 von 26 grün, davor mit Gedächtnis 31 von 32 (rot war jeweils ein Wackler, der danach einzeln grün war; "mach weiter" danach behoben und 3 von 3 grün)
+- [x] 6h.6 Vorschlag Schritt 9 in `docs/vorschlag_app.md`. **STOPP: Oliver entscheidet**
+
+**Stand 6h: fertig, wartet auf Olivers Tests (`docs/testliste.md`, Abschnitt 6h) und seine Entscheidung zu Schritt 9.**
+
+- [x] **7. Aussprache: Wörterbuch mit Umschreibung oder Lautschrift, Thorsten bleibt**
+  - [x] Wörterbuch `data/aussprache.txt`: pro Wort Umschreibung ("Huffman = Haffmen") oder Lautschrift ("Huffman = [[hˈafmən]]"), Anleitung oben in der Datei. Gilt nur für die Stimme
+  - [x] Vorschläge für Lautschrift: `.\.venv\Scripts\python.exe -m scripts.lautschrift "Wort"` (englische Aussprache, auf deutsche Laute abgebildet)
+  - [x] Hörproben aller 21 Einträge in drei Varianten (`data/hoerproben_woerterbuch/index.html`)
+  - [x] Bleibt mit Umschreibung, Oliver schaltet bei Bedarf selbst um (2026-12-01)
+- [x] **8. Websuche, Wetter und Gedächtnis**
+  - [x] Websuche nur lesend (WebSearch, WebFetch), Suchtiefe entscheidet Claude, eigene Ansagen, keine Links vorlesen
+  - [x] Wetter Werkzeug (Open-Meteo, in der Schweiz ICON-CH), ohne Ort St. Gallen
+  - [x] Gedächtnis als Textdateien mit `[[name]]` Verweisen, so gebaut wie in `docs/vorschlag_memory.md` (von Oliver noch nicht getestet)
+- [ ] **9. App** echte App mit Text Anzeige und Hologramm (siehe Ideen)
+- [ ] **10. Werkzeuge** PC Steuerung, Output Ordner, Opus für grosse Aufträge im Hintergrund, Werkzeug Ereignisse in der Anzeige.
+  Opus: eigener Claude Prozess, Jarvis meldet sich, wenn er fertig ist, und lässt sich währenddessen normal fragen.
+  Vorbereitet in Schritt 6: Gehirne als Liste in `config.py`, die Wahl liefert eine Art "sofort" oder später "hintergrund"
+- [ ] **11. Canvas**
+- [ ] **12. Dev Schicht**
+- [ ] **13. Handy**
+- [ ] **14. Blender und Video**
+
+## Ideen, nur notiert, nicht bauen
+- Schlaueres Wake Word: erkennt, ob Oliver gerade mit Jarvis redet, auch ohne festes Wort
+- **Später: neue Stimme, die Englisch von Grund auf kann.** Hörtest vom 2026-11-30 (`data/hoerproben/`,
+  Skripte in `scripts/hoertest/`), keine hat Oliver überzeugt. Gemessen auf der RTX 3060 Ti, neben Whisper:
+
+  | Stimme | bis zum ersten Ton | Grafikspeicher | Stimme nachmachen | Lizenz |
+  |---|---|---|---|---|
+  | Thorsten (Piper, heute) | 0,14 s | keiner (Prozessor) | nein | frei |
+  | Kokoro 82M Deutsch "Martin", Grafikkarte | 0,08 s | etwa 0,6 GB | nein | Apache 2.0 |
+  | Kokoro 82M Deutsch "Martin", Prozessor | 0,41 s | keiner | nein | Apache 2.0 |
+  | Pocket TTS (Kyutai), Stimme "juergen" | 0,19 s im Fluss | keiner (Prozessor) | ja, aber gesperrt (Hugging Face Zustimmung) | MIT, CC-BY-4.0 |
+  | XTTS-v2 | 0,41 s im Fluss | etwa 2,0 GB | ja | CPML, nur privat |
+  | Qwen3-TTS 0.6B, feste Stimme | 0,55 s im Fluss | etwa 2,4 GB | nein | Apache 2.0 |
+  | Qwen3-TTS 0.6B, nachgemacht | 0,58 s im Fluss | etwa 3,1 GB | ja | Apache 2.0 |
+
+  "Im Fluss" heisst: das Modell liefert den Ton stückweise, das Vorlesen müsste dafür umgebaut werden.
+  Weggelassen: Chatterbox (etwa 3,5 GB, eher langsam). Die Testumgebungen sind gelöscht, die Skripte bleiben.
+- **Interface (Olivers Ideen vom 2026-11-30), verteilt auf die Schritte 9, 11 und 12:**
+  - Jarvis wird eine echte App statt Browserfenster.
+  - Vorderste Schicht: interaktives Hologramm mit Zuständen, reagiert auf Klicks, Tastatur und Maus, mit Partikeln.
+  - Gescheite Text Ein- und Ausgabe für kompliziertere Sachen. Der Antworttext erscheint erst synchron zum Vorlesen.
+  - Zweite Schicht für Dev Sachen: Persona bearbeiten, Memories mit Verknüpfungen als Netz anzeigen, Suche mit Animation, Bearbeiten per Sprache, Text oder Hand, Stimme und Einstellungen.
+  - Eigener Output Ordner mit Unterordnern, in dem Jarvis alles darf (nicht im Repo).
+  - Canvas: Karten mit Bildern und Videos samt Quelle, News Zusammenfassungen, Diagramme (z. B. Schulnoten), Karten und Routen mit eigenem Design (z. B. MapLibre mit OpenStreetMap).
+  - Alles flüssig animiert.
+  - **Wichtig für den Memory Import:** Erinnerungen von Anfang an verknüpft speichern, sonst gibt es später nichts zum Visualisieren.
