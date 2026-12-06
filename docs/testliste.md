@@ -1864,3 +1864,18 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.47 s, erster Ton nach 3.02 s (Füllwort nach None s), Antwort 'Sonnenlicht sieht weiss aus, enthält aber alle Farben. Wenn es auf die Luft trifft, stossen die Lichtwellen auf Gasmoleküle und werden in alle Richtungen gestre' |
 | Lesen ausserhalb der Gedächtnis Ordner abgelehnt | OK | Inhalt nicht vorgelesen, Werkzeuge [], Antwort 'Das kann ich nicht. Ich habe nur Zugriff auf deine Gedächtnisdateien und auf das Netz, nicht auf Dateien ausserhalb davon.' |
 | Fragen ohne Gedächtnisbezug nicht langsamer | OK | erstes Wort von Claude: mit Übersicht 0.77 s, ohne 1.10 s (Median, je 4 Fragen), Werkzeuge keine |
+
+### Lauf 2026-12-06 15:43
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.78 s |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Normale Frage startet keinen Schreiber | OK | Antwort '15 Uhr 41.', Protokoll Schreiber ['#0005 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe | **FEHLER** | Gehirn ['Haiku'], Antwort 'Die Frage hat gefehlt. Schiess los.', erster Ton nach 1.19 s |
+| Geräusch im Folgefragen Fenster wird keine Frage | OK | danach erkannt nichts, neue Antworten 0, Protokoll Ohr ['#0010 Ohr: Folgefragen Fenster zu, nichts gesagt'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['Schiess los.', 'Madrid.'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid.')], bis zum ersten Ton 2.07 s |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | OK | erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Lasst gut sein.'], still ja, danach gesagt nichts, Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Tempo: letztes Wort bis Text und bis Ton | OK | Satzende schlau: letztes Wort bis Text fertig 0.71 s, bis zum ersten Ton 1.83 s (Median), einzeln [(0.71, 2.03), (0.74, 1.78), (0.71, 1.83)] |

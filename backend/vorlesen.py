@@ -10,7 +10,7 @@ import re
 import threading
 import time
 
-from backend import tts
+from backend import protokoll, tts
 
 # Satzende: . ! ? oder … gefolgt von Leerraum.
 _SATZENDE = re.compile(r"[.!?…]+[\"')»]*\s+")
@@ -76,9 +76,7 @@ class Vorleser:
         self.abgebrochen = threading.Event()
         self.gesprochen: list[str] = []          # Saetze, die ganz abgespielt wurden
         self.angefangen: str | None = None       # Satz, der beim Abbruch gerade lief
-        self.fuellwort_abbrechen = True          # kommt die Antwort, waehrend das Fuellwort laeuft
-        self._fuell_lock = threading.Lock()
-        self._fuell_laeuft = False
+        self.nr = protokoll.nummer()             # Nummer der Frage im Ablaufprotokoll
         # Gesetzt, solange Oliver redet, bevor der erste echte Satz lief: dann nicht anfangen zu sprechen
         # (6h). Ist es eine Fortsetzung, wird abgebrochen, sonst geht es danach normal weiter.
         self.halten = threading.Event()
@@ -92,18 +90,11 @@ class Vorleser:
             self.erster_satz_da = time.perf_counter()
         self.saetze.put(satz)
 
-    def fuellwort(self, ton, rate: int) -> None:
-        """Spielt einen fertigen Ton (z. B. "Moment.") vor der Antwort ab.
-        Zaehlt nicht als Teil der Antwort und nicht als erster Ton."""
+    def einschub(self, ton, rate: int, text: str = "") -> None:
+        """Spielt einen fertigen Ton mitten in der Antwort ab, z. B. den Notsatz waehrend einer
+        Suche. Zaehlt nicht als Teil der Antwort und nicht als erster Ton."""
         if not self.abgebrochen.is_set():
-            self.toene.put((None, ton, rate))
-
-    def einschub(self, ton, rate: int) -> None:
-        """Spielt einen fertigen Ton mitten in der Antwort ab, z. B. "Ich schau kurz nach."
-        waehrend einer Suche. Zaehlt nicht als Teil der Antwort und nicht als erster Ton,
-        faellt aber anders als das Fuellwort nicht weg, wenn schon Saetze da waren."""
-        if not self.abgebrochen.is_set():
-            self.toene.put(("", ton, rate))
+            self.toene.put(("", ton, rate, text))
 
     def ende(self) -> None:
         """Keine weiteren Saetze mehr. Was noch da ist, wird fertig gesprochen."""
@@ -134,35 +125,20 @@ class Vorleser:
                 continue
             if self.erster_satz_erzeugt is None:
                 self.erster_satz_erzeugt = time.perf_counter()
-                # Die Antwort wartet nicht, bis "Moment." fertig ist (Test 2026-11-30: 0,5 bis 0,85 s verloren)
-                with self._fuell_lock:
-                    if self._fuell_laeuft and self.fuellwort_abbrechen:
-                        tts.stoppen()
-            self.toene.put((satz, ton, rate))
+            self.toene.put((satz, ton, rate, satz))
         self.toene.put(None)
 
     def _spielen(self) -> None:
         while (eintrag := self.toene.get()) is not None:
             if self.abgebrochen.is_set():
                 continue
-            satz, ton, rate = eintrag
-            if satz is None:              # Fuellwort: nur abspielen, nichts merken
-                with self._fuell_lock:
-                    if self.erster_satz_erzeugt is not None:
-                        continue          # Antwort ist schon da, Fuellwort faellt weg
-                    self._fuell_laeuft = True
+            satz, ton, rate, text = eintrag
+            if satz == "":                # Einschub: nur abspielen, nicht als Antwort zaehlen
                 try:
                     tts.abspielen(ton, rate)
+                    protokoll.eintrag("Stimme", f'Notsatz gesprochen: "{text}"', self.nr)
                 except Exception as fehler:
-                    print(f"Stimme: Fuellwort fehlgeschlagen ({fehler})")
-                with self._fuell_lock:
-                    self._fuell_laeuft = False
-                continue
-            if satz == "":                # Einschub: nur abspielen, nichts merken
-                try:
-                    tts.abspielen(ton, rate)
-                except Exception as fehler:
-                    print(f"Stimme: Einschub fehlgeschlagen ({fehler})")
+                    protokoll.eintrag("Stimme", f"FEHLER beim Einschub: {fehler}", self.nr)
                 continue
             if self.erster_ton is None:
                 ende = time.monotonic() + 15        # Sicherheit, falls das Freigeben ausbleibt
@@ -177,9 +153,11 @@ class Vorleser:
             try:
                 tts.abspielen(ton, rate)
             except Exception as fehler:
-                print(f"Stimme: Abspielen fehlgeschlagen ({fehler})")
+                protokoll.eintrag("Stimme", f"FEHLER beim Abspielen: {fehler}", self.nr)
             if self.abgebrochen.is_set():
                 self.angefangen = satz
+                protokoll.eintrag("Stimme", f'Abgebrochen mitten in: "{satz}"', self.nr)
             else:
                 self.gesprochen.append(satz)
+                protokoll.eintrag("Stimme", f'Gesprochen: "{satz}"', self.nr)
         self.fertig.set()

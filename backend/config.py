@@ -6,7 +6,10 @@ MIKRO_GERAET = None          # None = Standardgeraet von Windows
 
 MIKRO_STILL_S = 3           # kommt so lange kein Ton vom Mikro, gilt es als weg (Headset abgesteckt)
 MIKRO_PRUEFEN_S = 1          # so oft wird geprueft, ob das Mikro (wieder) da ist und welches laeuft
-LOG_GRENZE_MB = 5            # data/logs/jarvis.log wird ab dieser Groesse zu jarvis.log.1, eine alte Datei bleibt
+PROTOKOLL_ORDNER = __import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "protokoll"   # eine Datei pro Tag, nie im Repo
+PROTOKOLL_TAGE = 30          # aeltere Tage werden beim Start geloescht
+PROTOKOLL_AN = True          # der Ablauftest schreibt in einen eigenen Ordner
+LOG_GRENZE_MB = 5           # data/logs/jarvis.log wird ab dieser Groesse zu jarvis.log.1, eine alte Datei bleibt
 MIKRO_NEU_VERSUCH_S = 0.5   # faellt das Mikro beim Zuhoeren weg, so schnell wird neu versucht (Wake Word, Unterbrechen)
 
 # Ende vom Reden erkennen
@@ -73,10 +76,16 @@ STT_BEAM = 1                # Vergleich 2026-11-17: Beam 1 gleich gut wie Beam 5
 # Bewusst nicht auf bestimmte Saetze zugeschnitten.
 # Getestet am 2026-11-16: mit Hinweis 15 statt 17 wortgleich, er dichtete "Ich" an den Satzanfang. Darum aus.
 STT_HINWEIS = ""
+# Erfundene Saetze verwerfen (6i, Olivers Test: "Bis zum naechsten Mal." im Folgefragen Fenster, nie gesagt).
+# Sprachfilter von faster-whisper: schneidet Abschnitte ohne Sprache weg, bevor Whisper etwas erfindet.
+STT_SPRACHFILTER = True
+STT_WIEDERHOLUNG_MAX = 2.4   # Whispers compression_ratio darueber: Segment wiederholt sich, gilt als erfunden
 # Wortschatz (6h): seltene Woerter, die Whisper richtig schreiben soll. Dazu kommen die Namen aus dem
 # Gedaechtnis (Dateien in personen/ und projekte/). Nur Wortschatz, keine Ausloeser.
 # Probe 2026-12-03: "Notier dir" statt "Notiert ihr", ein seltener Vorname richtig statt verhoert, lange Saetze unveraendert.
-STT_WORTSCHATZ = ["Jarvis", "Merk dir", "Notier dir", "Vergiss", "Streich"]
+# 6i: Befehlswoerter (Merk dir, Notier dir, Vergiss, Streich) wieder raus: Whisper dichtete sie dazu ("Sei still"
+# wurde "Streich"), und der Schreiber fuehrt jeden Auftrag aus. Verhoerte Befehle versteht er aus dem Zusammenhang.
+STT_WORTSCHATZ = ["Jarvis"]
 STT_WORTSCHATZ_AB_S = 1.5    # erst ab so langen Aufnahmen (mit Rand), kurze dichtet er sonst um
 
 # Stimme
@@ -101,18 +110,13 @@ AUFWAERM_RUNDEN = {"haiku": 2, "sonnet": 1}
 # selbst (Systemprompt, persona.py). Der Code erkennt nur die Zeichen am Anfang seiner Antwort.
 ABGABE_ZEICHEN = "[ABGABE]"                 # Haiku gibt an Sonnet ab
 RUHE_ZEICHEN = "[RUHE]"                     # Oliver will nur Ruhe: Jarvis sagt gar nichts, zurueck ins Warten
+MERKEN_ZEICHEN = "[MERKEN]"                 # etwas soll ins Gedaechtnis: nur dann laeuft der Schreiber (6i)
 ABGABE_VORSPANN = "[Schnelles Gehirn]"      # steht vor jeder Frage, die Haiku abgeben darf
 ABGABE_NACHRICHT = ("[Übergabe: Das schnelle Gehirn hat dir die letzte Frage des Nutzers abgegeben. "
                     "Beantworte sie jetzt selbst, so gründlich, wie sie es braucht. Erwähne die Übergabe nicht.]")
 # Nach einer ganz gehoerten Antwort ab so vielen Zeichen gelten alte Hinweise zum Abbrechen nicht mehr
 # (z. B. nach der Fortsetzung). Kurze wie "Madrid." lassen sie stehen, fuer "Wo warst du stehen geblieben?"
 HINWEIS_WEG_AB_ZEICHEN = 400
-# Ueberbruecken: Hat Sonnet nach so vielen Sekunden noch keinen ganzen Satz, kommt ein Fuellwort
-UEBERBRUECKEN = "wort"           # "wort", "ton" oder "aus"
-UEBERBRUECKEN_AB_S = 2.0         # nur wenn Sonnet wirklich haengt (0,8 kam bei jeder Antwort, Test 2026-11-30)
-UEBERBRUECKEN_ABBRECHEN = True   # kommt die Antwort, waehrend das Fuellwort laeuft: Fuellwort abbrechen
-UEBERBRUECKEN_GEHIRNE = ["stark"]
-UEBERBRUECKEN_WOERTER = ["Moment.", "Okay, Moment.", "Einen Moment."]
 
 # Werkzeuge fuers Gehirn, fuer beide Modelle. Nur lesend: suchen, Seiten lesen, Wetter. Sonst nichts.
 GEHIRN_WERKZEUGE = ["WebSearch", "WebFetch"]          # eingebaute von Claude Code, ohne Rueckfrage erlaubt
@@ -121,7 +125,7 @@ GEHIRN_WERKZEUGE = ["WebSearch", "WebFetch"]          # eingebaute von Claude Co
 GEHIRN_LESE_WERKZEUGE = ["Read", "Grep", "Glob"]
 GEHIRN_EIGENE_WERKZEUGE = ["mcp__jarvis__wetter"]      # aus backend/werkzeuge/mcp_server.py
 WETTER_ORT = "St. Gallen"       # gilt, wenn bei einer Wetterfrage kein Ort genannt wird
-SUCHE_FUELLWORT_AB_S = 1.0      # sucht er so lange, ohne dass etwas gesprochen wird, sagt er kurz etwas
+SUCHE_NOTSATZ_AB_S = 1.0      # sucht er so lange, ohne dass etwas gesprochen wird, sagt er kurz etwas
 SUCHE_WOERTER = ["Ich schau kurz nach.", "Moment, ich such das kurz.", "Ich schau mal im Netz."]
 # Gedaechtnis (Schritt 8b, backend/gedaechtnis.py): Textdateien, die Oliver auch selbst aendern kann.
 # Das antwortende Claude liest dort (nur dort), geschrieben wird von einem eigenen Durchgang mit Sonnet.

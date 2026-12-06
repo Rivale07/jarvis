@@ -20,7 +20,7 @@ from pathlib import Path
 
 from websockets.asyncio.server import serve
 
-from backend import audio, brain, config, gedaechtnis, persona, stt, tray, tts, wakeword
+from backend import audio, brain, config, gedaechtnis, persona, protokoll, stt, tray, tts, wakeword
 from backend.brain.wahl import ABGABE_GRUND, Wahl, waehlen
 from backend.vorlesen import SatzSammler, Vorleser
 
@@ -40,8 +40,6 @@ _HINWEISE_MAX = 2
 _fenster = []                # offene Fenster
 _aufgaben = set()            # laufende Aufgaben festhalten, sonst raeumt Python sie weg
 _zustand_jetzt = "wartet"
-_fuellwoerter: list = []     # fertige Toene fuer das Ueberbruecken, beim Start erzeugt
-_fuell_nr = 0
 _suchwoerter: list = []      # fertige Toene fuer "Ich schau kurz nach.", beim Start erzeugt
 _such_nr = 0
 _werkzeug_ziel = None        # die laufende Antwort will wissen, wenn Claude ein Werkzeug benutzt
@@ -100,12 +98,19 @@ async def _zustand(zustand: str, text: str | None = None, **daten) -> None:
     await _senden("status", text=text)
 
 
-async def ereignis(art: str, text: str, **daten) -> None:
-    """Meldet ein einzelnes Ereignis ans Fenster, z. B. "Wake Word erkannt".
+_EREIGNIS_WER = {"ausloeser": "Ohr", "unterbrechen": "Ohr", "ignoriert": "Ohr", "mikro": "Ohr",
+                 "nur_jarvis": "Ohr", "verworfen": "Ohr", "fortsetzung": "Code", "gehirn": "Code",
+                 "suche": "Gehirn", "ruhe": "Gehirn", "merken": "Gehirn", "gedaechtnis": "Schreiber"}
+
+
+async def ereignis(art: str, text: str, wer: str | None = None, **daten) -> None:
+    """Meldet ein einzelnes Ereignis ans Fenster, z. B. "Wake Word erkannt". Kommt auch ins Ablaufprotokoll.
 
     Allgemein gehalten: Spaeter kommen hier auch die Ereignisse von Werkzeugen
     an (art "werkzeug"), ohne dass das Fenster umgebaut werden muss.
+    wer: fuers Protokoll (z. B. "Haiku"), sonst nach der Art.
     """
+    protokoll.eintrag(wer or _EREIGNIS_WER.get(art, "Code"), text)
     await _senden("ereignis", art=art, text=text, zeit=time.strftime("%H:%M:%S"), **daten)
 
 
@@ -138,7 +143,6 @@ def _zeiten_auswerten(marken: dict) -> dict:
         "satz": _abschnitt(marken, "claude_erstes", "erster_satz_da"),
         "stimme": _abschnitt(marken, "erster_satz_da", "erster_ton"),
         "gesamt": _abschnitt(marken, start, "erster_ton"),
-        "fuellwort": _abschnitt(marken, start, "fuellwort"),
     }
 
 
@@ -272,8 +276,11 @@ def _hinweis_text(frage: str, gesprochen: list[str], angefangen: str | None, ung
     if gehirn == "stark":
         # 6h: Ohne Muster fuer "mach weiter" muss Haiku das selbst erkennen. Steht die Regel nur im
         # Systemprompt, setzte er selbst fort und sprach dabei ueber diesen Hintergrund (Ablauftest).
-        teile.append("Diese Antwort kam vom starken Gehirn. Bist du das schnelle Gehirn und will der Nutzer, "
-                     "dass sie weitergeht (egal wie gesagt), dann antwortest du nur mit [ABGABE] und sonst nichts.")
+        # 6i: Auch Fragen zu dieser Antwort ("Wo warst du stehen geblieben?") an Sonnet: Haiku nannte dabei
+        # in etwa 2 von 9 Laeufen Teile, die nie zu hoeren waren.
+        teile.append("Diese Antwort kam vom starken Gehirn. Bist du das schnelle Gehirn und bezieht sich der "
+                     "Nutzer auf sie (sie soll weitergehen, oder er fragt, wo sie war oder was darin kam, egal "
+                     "wie gesagt), dann antwortest du nur mit [ABGABE] und sonst nichts.")
     if gesprochen:
         teile.append(f'Der Nutzer hat nur diesen Anfang gehört: "{" ".join(gesprochen)}"')
     if angefangen:
@@ -295,6 +302,21 @@ def _hinweis_text(frage: str, gesprochen: list[str], angefangen: str | None, ung
                  "mach genau dort weiter. Geht seine Nachricht um etwas anderes, ignoriere diesen Hintergrund. "
                  "Sprich nie über diesen Hintergrund selbst.]")
     return " ".join(teile)
+
+
+def merken_raus(text: str, gesehen: threading.Event) -> tuple[str, str]:
+    """Nimmt das unsichtbare Zeichen [MERKEN] aus dem Text (es wird nie gesprochen, nie angezeigt)
+    und setzt gesehen. Gibt (sauberer Text, angefangenes Zeichen am Ende) zurueck: "[MER" am Ende
+    bleibt zurueck, bis das naechste Stueck zeigt, ob es das Zeichen wird."""
+    merk = config.MERKEN_ZEICHEN
+    while merk in text.upper():
+        i = text.upper().index(merk)
+        text = text[:i] + text[i + len(merk):]
+        gesehen.set()
+    i = text.rfind("[")
+    if i >= 0 and merk.startswith(text[i:].upper()):
+        return text[:i], text[i:]
+    return text, ""
 
 
 def _unterbrochen_merken(vorleser: Vorleser, frage: str, ungehoert: str, wahl: Wahl) -> None:
@@ -338,7 +360,7 @@ def _aufnehmen_wach(warten_s: float | None, mindest_s: float = 0.1,
 
 # ---------------------------------------------------------------- Antworten
 
-async def _antworten(text: str, marken: dict, wahl: Wahl):
+async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = True):
     """Fragt das gewaehlte Gehirn, zeigt die Antwort Stueck fuer Stueck und liest sie Satz fuer Satz vor.
 
     Gibt zurueck, wie es ausging:
@@ -359,15 +381,18 @@ async def _antworten(text: str, marken: dict, wahl: Wahl):
             _aus_faden(_zustand("spricht"))
 
     vorleser = Vorleser(bei_erstem_ton=erster_ton)
-    vorleser.fuellwort_abbrechen = config.UEBERBRUECKEN_ABBRECHEN
     sammler = SatzSammler()
     gegeben: list[str] = []          # alle Saetze, die an den Vorleser gingen
     abbruch = threading.Event()
     ruhe = threading.Event()         # Claude hat [RUHE] geschrieben
+    merken = threading.Event()       # Claude hat [MERKEN] gesetzt: der Schreiber soll laufen
     mit = list(_hinweise)
     # Hinweise gehen unsichtbar mit, das Fenster zeigt nur die Frage
     # Die Gedaechtnis Uebersicht geht bei jeder Frage mit, damit Claude weiss, wann er nachschauen soll
     frage = "\n".join([h["text"] for h in mit] + [k for k in (gedaechtnis.kontext(),) if k] + [text])
+    for h in mit:
+        kurz = h["text"] if len(h["text"]) <= 220 else h["text"][:220] + " …"
+        protokoll.eintrag("Code", f"Hinweis mitgeschickt (noch {h['rest']} Fragen): {kurz}")
     for h in _hinweise:
         h["rest"] -= 1
     _hinweise = [h for h in _hinweise if h["rest"] > 0]
@@ -455,23 +480,24 @@ async def _antworten(text: str, marken: dict, wahl: Wahl):
             vorleser.satz(satz)
         loop.call_soon_threadsafe(stuecke.put_nowait, ("stueck", " "))
         sucht.set()
-        print(text)
         _aus_faden(_zustand("sucht", text))
-        _aus_faden(ereignis("suche", text))
+        _aus_faden(ereignis("suche", text, wer=wahl.modell.capitalize()))
+        if name == "WebFetch":
+            protokoll.eintrag(wahl.modell.capitalize(), f"Seite: {eingabe.get('url', '')}")
         # Claude sagt selbst an, was er macht (Systemprompt). Hat er vor dem ersten langen Werkzeug
         # nichts geschrieben, kommt als Notloesung der feste Satz ("Ich schau kurz nach.").
         if lange and "ansage" not in marken:
             marken["ansage"] = bool(gegeben)
             if not gegeben and _suchwoerter:
-                threading.Timer(config.SUCHE_FUELLWORT_AB_S, suche_ueberbruecken).start()
+                threading.Timer(config.SUCHE_NOTSATZ_AB_S, suche_notsatz).start()
 
-    def suche_ueberbruecken():
+    def suche_notsatz():
         """Sucht er immer noch und kam seither nichts, sagt er kurz etwas ("Ich schau kurz nach.")."""
         global _such_nr
         if sucht.is_set() and not abbruch.is_set():
             _such_nr = (_such_nr + 1) % len(_suchwoerter)
-            vorleser.einschub(*_suchwoerter[_such_nr])
-            marken["suche_fuellwort"] = time.perf_counter()
+            vorleser.einschub(*_suchwoerter[_such_nr], config.SUCHE_WOERTER[_such_nr])
+            marken["suche_notsatz"] = time.perf_counter()
 
     def verarbeiten(stueck):
         if sucht.is_set():
@@ -496,25 +522,49 @@ async def _antworten(text: str, marken: dict, wahl: Wahl):
         zeichen = {config.RUHE_ZEICHEN: "ruhe"}
         if darf_abgeben:
             zeichen[config.ABGABE_ZEICHEN] = "abgabe"
-        puffer, offen = "", True
+        wer = wahl.modell.capitalize()
+        roh, offen, angefangen, geschrieben = "", True, "", []
+
+        def weiter(text: str) -> None:
+            if text:
+                geschrieben.append(text)
+                verarbeiten(text)
+
+        ergebnis = None
         with closing(antwort):
             for stueck in antwort:
                 if abbruch.is_set():
-                    return None       # closing stoppt dabei auch Claude
+                    break             # closing stoppt dabei auch Claude
                 if offen:
-                    puffer += stueck
-                    kopf = puffer.lstrip()
-                    for z, art in zeichen.items():
-                        if kopf.upper().startswith(z) or kopf.upper().startswith(z.strip("[]")):
-                            return art    # closing bricht den Rest ab
+                    # Anfang zurueckhalten, bis klar ist, ob er ein Zeichen ist
+                    roh += stueck
+                    sauber, angefangen = merken_raus(roh, merken)
+                    kopf = sauber.lstrip()
+                    treffer = next((art for z, art in zeichen.items()
+                                    if kopf.upper().startswith(z) or kopf.upper().startswith(z.strip("[]"))), None)
+                    if treffer:
+                        ergebnis = treffer
+                        break         # closing bricht den Rest ab
                     if not kopf or any(z.startswith(kopf.upper()) for z in zeichen):
                         continue      # koennte noch ein Zeichen werden
                     offen = False
-                    stueck = puffer
-                verarbeiten(stueck)
-        if offen and puffer.strip():
-            verarbeiten(puffer)
-        return None
+                    weiter(sauber)
+                    continue
+                sauber, angefangen = merken_raus(angefangen + stueck, merken)
+                weiter(sauber)
+        if not ergebnis:
+            if offen:
+                sauber, angefangen = merken_raus(roh, merken)
+                weiter(sauber)
+            weiter(angefangen)        # ein angefangenes "[" am Ende war doch kein Zeichen
+        if geschrieben:
+            protokoll.eintrag(wer, f'Schrieb: "{"".join(geschrieben).strip()}"')
+        if ergebnis:
+            protokoll.eintrag(wer, {"abgabe": "[ABGABE] gibt an Sonnet ab",
+                                    "ruhe": "[RUHE] Nutzer will nur Ruhe"}[ergebnis])
+        if abbruch.is_set():
+            protokoll.eintrag(wer, "Antwort abgebrochen (unterbrochen)")
+        return ergebnis
 
     def abgeben():
         """Haiku gibt ab: ab jetzt antwortet Sonnet, in derselben Antwort."""
@@ -524,9 +574,6 @@ async def _antworten(text: str, marken: dict, wahl: Wahl):
         _aus_faden(_zustand("denkt", f"Denkt gründlich ({wahl.modell.capitalize()}) ..."))
         _aus_faden(_senden("antwort_gehirn", gehirn=wahl.modell.capitalize(), grund=wahl.grund))
         _aus_faden(ereignis("gehirn", f"Haiku gibt an {wahl.modell.capitalize()} ab"))
-        if config.UEBERBRUECKEN != "aus" and wahl.gehirn in config.UEBERBRUECKEN_GEHIRNE:
-            loop.call_soon_threadsafe(lambda: zeitgeber.append(loop.call_later(config.UEBERBRUECKEN_AB_S,
-                                                                               ueberbruecken)))
 
     def arbeiten():
         # Das Gehirn liefert blockierend, darum in einem eigenen Faden.
@@ -545,31 +592,20 @@ async def _antworten(text: str, marken: dict, wahl: Wahl):
                     vorleser.satz(satz)
             loop.call_soon_threadsafe(stuecke.put_nowait, ("ende", None))
         except Exception as fehler:
+            protokoll.eintrag("Code", f"FEHLER beim Gehirn: {fehler}")
             loop.call_soon_threadsafe(stuecke.put_nowait, ("fehler", str(fehler)))
         finally:
             vorleser.ende()
 
-    def ueberbruecken():
-        """Hat das Gehirn nach UEBERBRUECKEN_AB_S noch keinen ganzen Satz, ein kurzes Fuellwort."""
-        if vorleser.erster_satz_da is None and not abbruch.is_set() and _fuellwoerter:
-            global _fuell_nr
-            _fuell_nr = (_fuell_nr + 1) % len(_fuellwoerter)
-            vorleser.fuellwort(*_fuellwoerter[_fuell_nr])
-            marken["fuellwort"] = time.perf_counter()
-            _aufgabe(ereignis("fuellwort", f"Füllwort: {wahl.modell.capitalize()} braucht noch einen Moment"))
-
     _unterbrechen = unterbrechen
     _werkzeug_ziel = werkzeug
     fehler = False
-    zeitgeber: list = []           # Zeitgeber fuers Fuellwort (auch nach einer Abgabe an Sonnet)
     try:
         if wahl.gehirn == "stark":
             await _zustand("denkt", f"Denkt gründlich ({wahl.modell.capitalize()}) ...")
         else:
             await _zustand("denkt")
         await _senden("antwort_start", gehirn=wahl.modell.capitalize(), grund=wahl.grund)
-        if config.UEBERBRUECKEN != "aus" and wahl.gehirn in config.UEBERBRUECKEN_GEHIRNE:
-            zeitgeber.append(loop.call_later(config.UEBERBRUECKEN_AB_S, ueberbruecken))
         faden = asyncio.create_task(asyncio.to_thread(arbeiten))
         erstes = True
         while True:
@@ -592,35 +628,44 @@ async def _antworten(text: str, marken: dict, wahl: Wahl):
         _unterbrechen = None
         _werkzeug_ziel = None
         sucht.clear()
-        for z in zeitgeber:
-            z.cancel()
         if not durch_reden.is_set():
             lauschen_ende.set()
         pcm = await lauscher if lauscher else b""
 
     if ruhe.is_set() and not pcm:
-        await _senden("antwort_unterbrochen", text="")
-        await ereignis("ruhe", "Ruhe gewünscht, Jarvis sagt nichts")
+        await _senden("antwort_verwerfen", frage_auch=False)     # keine leere Antwort im Fenster stehen lassen
+        await ereignis("ruhe", "Ruhe gewünscht, Jarvis sagt nichts", wer=wahl.modell.capitalize())
+        if eigene_worte:
+            gedaechtnis.gehoert(text, merken.is_set())
         return "still"
     if abbruch.is_set() or pcm:
         gehoert = " ".join(vorleser.gesprochen
                            + ([vorleser.angefangen + " ..."] if vorleser.angefangen else []))
-        await _senden("antwort_unterbrochen", text=gehoert)
         marken_reden = {"aufnahme_ende": time.perf_counter(), "letztes_wort": audio.zeit_letztes_wort}
         if pcm and not gehoert:
-            # 6h: Weitergeredet, bevor Jarvis etwas Echtes gesagt hat (nichts oder nur das Fuellwort).
+            # 6h: Weitergeredet, bevor Jarvis etwas gesagt hat.
             # Das ist keine neue Frage, sondern die Fortsetzung: beide Teile werden zu einer Frage.
+            # Im Fenster verschwinden der erste Teil und die leere Antwort, die ganze Frage kommt gleich (6i).
+            protokoll.eintrag("Code", "Weitergeredet, bevor Jarvis etwas gesagt hat: wird mit dem Rest eine Frage")
+            await _senden("antwort_verwerfen", frage_auch=True)
             return ("fortsetzung", pcm, marken_reden)
+        await _senden("antwort_unterbrochen", text=gehoert)
         # Was Claude geschrieben hat, aber nie zu hoeren war: ab dem ersten nicht gesprochenen Satz
         ab = len(vorleser.gesprochen) + (1 if vorleser.angefangen else 0)
         ungehoert = " ".join(gegeben[ab:] + [sammler.puffer.strip()]).strip()
+        if ungehoert:
+            protokoll.eintrag("Stimme", f'Nicht gesprochen: "{ungehoert}"', vorleser.nr)
         _unterbrochen_merken(vorleser, text, ungehoert, wahl)
+        if eigene_worte:
+            gedaechtnis.gehoert(text, merken.is_set())
         if stoppwort.is_set():
             return "still"
         if pcm:
             return ("reden", pcm, marken_reden)
         await _zustand("unterbrochen")
         return "unterbrochen"
+    if eigene_worte:
+        gedaechtnis.gehoert(text, merken.is_set())
     if fehler:
         return "fehler"
 
@@ -632,7 +677,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl):
     abschnitte = _zeiten_auswerten(marken)
     start = "letztes_wort" if marken.get("letztes_wort") else "text_fertig"
     await _senden("zeiten", **abschnitte, suchen=suchen, ansage=marken.get("ansage"),
-                  notsatz="suche_fuellwort" in marken,
+                  notsatz="suche_notsatz" in marken,
                   nach_werkzeug=_abschnitt(marken, start, "nach_werkzeug"),
                   abgabe=_abschnitt(marken, start, "abgabe"))
     art = "gesprochen" if marken.get("letztes_wort") else "getippt"
@@ -642,10 +687,12 @@ async def _antworten(text: str, marken: dict, wahl: Wahl):
 
 # ---------------------------------------------------------------- Gespraech
 
-async def _gespraech(text: str | None = None) -> None:
+async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
     """Ein Gespraech: eine oder mehrere Runden hintereinander.
 
     Ohne text wird zuerst zugehoert, mit text (getippt) direkt gefragt.
+    meldung: text ist keine Frage von Oliver, sondern eine Meldung an Claude (z. B. Rueckfrage vom
+    Gedaechtnis). Claude sagt sie in eigenen Worten, danach ist das Folgefragen Fenster offen.
     """
     global _hoert
     async with _belegt:
@@ -653,6 +700,9 @@ async def _gespraech(text: str | None = None) -> None:
         als_folge = False          # die aktuelle Frage kam im Folgefragen Fenster
         letzte_wahl: Wahl | None = None
         fortsetzung_von: str | None = None    # erster Teil einer Frage, an der Oliver weitergeredet hat
+        if text is not None and not meldung:
+            protokoll.neue_frage()
+            protokoll.eintrag("Code", f"Getippt: {text}")
         try:
             while True:
                 if _pausiert and text is None:     # getippt geht auch pausiert, Zuhoeren nicht
@@ -675,6 +725,8 @@ async def _gespraech(text: str | None = None) -> None:
                         marken = {"aufnahme_ende": time.perf_counter(),
                                   "letztes_wort": audio.zeit_letztes_wort}
                         if not pcm or _pausiert:
+                            protokoll.eintrag("Ohr", "Folgefragen Fenster zu, nichts gesagt" if folge
+                                              else "Nichts gehört")
                             if not folge and not _pausiert:
                                 await _zustand("wartet", "Nichts gehoert.")
                             break
@@ -698,15 +750,33 @@ async def _gespraech(text: str | None = None) -> None:
                     dauer_s = len(pcm) / 2 / config.SAMPLERATE - 0.5
                     if text and _nur_name(roh, nach_unterbrechung, marken.get("letztes_wort"), dauer_s):
                         text = ""
+                    w = stt.letzte_werte()
+                    werte = (f', Whisper logprob {w.get("logprob")}, Kompression {w.get("kompression")}'
+                             if w else "")
+                    if not roh.strip():
+                        # 6i: Der Sprachfilter hat keine Sprache gefunden (Geraeusch, Atmen), oder ein
+                        # Segment wiederholte sich. Vorher erfand Whisper hier Saetze ("Bis zum naechsten Mal.")
+                        protokoll.eintrag("Ohr", f'Verworfen, keine Sprache erkannt ({dauer_s:.1f} s'
+                                                 f'{", Folgefrage" if folge else ""}{werte}'
+                                                 f'{", verworfen: " + repr(w["verworfen_text"]) if w.get("verworfen_text") else ""})')
+                        await ereignis("verworfen", "Geräusch, keine Sprache erkannt")
+                    else:
+                        protokoll.eintrag("Ohr", f'Erkannt ({"Folgefrage, " if folge else ""}'
+                                          f'{"nach Unterbrechen, " if nach_unterbrechung else ""}{dauer_s:.1f} s'
+                                          f'{werte}): "{roh}"')
                     nach_unterbrechung = False
-                    await _senden("erkannt", text=roh,
-                                  sekunden=_abschnitt(marken, "aufnahme_ende", "text_fertig"))
                     als_folge, pcm, folge = folge, None, False
                     if fortsetzung_von:
                         # 6h: Oliver hat beim Nachdenken weitergeredet. Beide Teile sind eine Frage.
+                        # Im Fenster steht sie als ein Eintrag mit dem ganzen Text (6i).
                         text = f"{fortsetzung_von} {text}".strip() if text else fortsetzung_von
                         await ereignis("fortsetzung", f"Weitergeredet, zusammen gefragt: {text}")
                         fortsetzung_von = None
+                        await _senden("erkannt", text=text,
+                                      sekunden=_abschnitt(marken, "aufnahme_ende", "text_fertig"))
+                    elif roh.strip():          # Verworfenes erscheint nicht als "(nichts verstanden)"
+                        await _senden("erkannt", text=roh,
+                                      sekunden=_abschnitt(marken, "aufnahme_ende", "text_fertig"))
                     if not text:
                         if roh:
                             # Nur "Jarvis" oder "Hey Jarvis" gesagt, auch als Unterbrechung:
@@ -721,19 +791,22 @@ async def _gespraech(text: str | None = None) -> None:
                     marken = {"text_fertig": time.perf_counter()}
 
                 if ist_stoppwort(text):
+                    protokoll.eintrag("Ohr", f'Stoppwort "{text}": still, zurück ins Warten')
                     await _zustand("wartet", "Okay, still.")
                     await _senden("still")
                     return
 
                 wahl = waehlen(text, letzte_wahl, als_folge)
                 await ereignis("gehirn", f"{wahl.modell.capitalize()} antwortet ({wahl.grund})")
-                ausgang = await _antworten(text, marken, wahl)
+                ausgang = await _antworten(text, marken, wahl, eigene_worte=not meldung)
+                meldung = False
                 if isinstance(ausgang, tuple) and ausgang[0] == "fortsetzung":
                     fortsetzung_von = text     # noch nicht ins Gedaechtnis, erst die ganze Frage
-                else:
-                    gedaechtnis.gehoert(text)  # im Hintergrund, nur Olivers eigene Worte
                 letzte_wahl, als_folge = wahl, False
                 text = None
+                protokoll.eintrag("Code", f"Ausgang: {ausgang[0] if isinstance(ausgang, tuple) else ausgang}")
+                if not (isinstance(ausgang, tuple) and ausgang[0] == "fortsetzung"):
+                    protokoll.neue_frage()     # was jetzt kommt, ist eine neue Frage
                 if ausgang == "still":
                     await _zustand("wartet", "Okay, still.")
                     await _senden("still")
@@ -788,6 +861,7 @@ def _ausloesen_hier(woher: str) -> None:
     vorlauf = config.WAKEWORD_VORLAUF_S if woher == "Wake Word" else 0.0
     if not _belegt.locked():
         _vorlauf = vorlauf
+        protokoll.neue_frage()
         _aufgabe(ereignis("ausloeser", f"{woher}: Gespräch beginnt"))
         _aufgabe(_gespraech())
     elif _unterbrechen is not None and not _hoert:
@@ -877,19 +951,33 @@ _mikro_jetzt: str | None = None
 
 # ---------------------------------------------------------------- Start
 
-def _fuellwoerter_erzeugen() -> None:
-    """Erzeugt die Toene fuers Ueberbruecken einmal beim Start, damit sie ohne Wartezeit kommen."""
-    import numpy as np
-    _fuellwoerter.clear()
-    if config.UEBERBRUECKEN == "wort":
-        for wort in config.UEBERBRUECKEN_WOERTER:
-            _fuellwoerter.append(tts.erzeugen(wort))
-    elif config.UEBERBRUECKEN == "ton":
-        rate = 22050
-        t = np.arange(int(0.15 * rate)) / rate
-        huelle = np.sin(np.pi * t / t[-1])          # weich ein- und ausblenden
-        ton = (0.15 * huelle * np.sin(2 * np.pi * 660 * t) * 32767).astype(np.int16)
-        _fuellwoerter.append((ton, rate))
+_meldungen: asyncio.Queue | None = None
+
+
+def _meldung_vom_gedaechtnis(art: str, text: str, nr: int) -> None:
+    """Vom Schreiber (eigener Faden): eine Rueckfrage oder ein Fehler beim Speichern."""
+    if _loop is not None and _meldungen is not None:
+        _loop.call_soon_threadsafe(_meldungen.put_nowait, (art, text, nr))
+
+
+async def _meldungen_sagen() -> None:
+    """Sagt Meldungen des Schreibers von sich aus, sobald Jarvis gerade nichts tut (nicht spricht,
+    nicht zuhoert). Danach ist das Folgefragen Fenster offen, Oliver kann gleich antworten."""
+    while True:
+        art, text, nr = await _meldungen.get()
+        while _belegt.locked() or _pausiert:
+            await asyncio.sleep(0.3)
+        protokoll.neue_frage()
+        protokoll.eintrag("Code", f"Meldung vom Schreiber (zu #{nr:04d}) wird gesagt: {art}: {text}")
+        anweisung = (f"[Meldung vom Gedächtnis-Schreiber, keine Nachricht vom Nutzer. Beim Speichern zu einer "
+                     f"früheren Äusserung des Nutzers kam: {art}: {text}. Sag ihm das jetzt kurz in deinen eigenen "
+                     f"Worten, bei einer Rückfrage frag ihn. Setz dabei kein [MERKEN].]")
+        await _gespraech(anweisung, meldung=True)
+
+
+def _notsaetze_erzeugen() -> None:
+    """Erzeugt die Notsaetze fuer lange Suchen einmal beim Start, damit sie ohne Wartezeit kommen.
+    (Das Fuellwort "Moment." fuer Sonnet ist seit 6i ganz weg, Olivers Wunsch.)"""
     _suchwoerter.clear()
     for wort in config.SUCHE_WOERTER:
         _suchwoerter.append(tts.erzeugen(wort))
@@ -922,11 +1010,17 @@ async def dienst(fenster: bool = True, taste: bool = True, bereit: asyncio.Event
     _ende = _loop.create_future()
     if mit_tray:
         tray.starten(fenster_oeffnen, pausieren, beenden)
+    protokoll.aufraeumen()
+    protokoll.eintrag("Code", "Jarvis startet", 0)
     print("Lade Modelle und starte Claude ...")
     audio._vad_modell()
     stt.laden()
     tts.laden()
-    _fuellwoerter_erzeugen()
+    _notsaetze_erzeugen()
+    global _meldungen
+    _meldungen = asyncio.Queue()
+    gedaechtnis.bei_meldung(_meldung_vom_gedaechtnis)
+    _aufgabe(_meldungen_sagen())
     gedaechtnis.einrichten()
     stt.wortschatz_quelle(lambda: ", ".join(dict.fromkeys(config.STT_WORTSCHATZ + gedaechtnis.namen())))
     brain.bei_werkzeug(_werkzeug_benutzt)

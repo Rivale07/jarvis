@@ -16,6 +16,7 @@ const formular = document.getElementById("eingabe");
 const feld = document.getElementById("text");
 let ws = null;
 let antwort = null;      // die Zeile, in die gerade die Antwort laeuft
+let letzteFrage = null;  // die letzte erkannte Frage (fuer das Zusammenfuehren)
 let pausiert = false;
 
 // Was Jarvis gerade tut. Name gross, Info klein darunter.
@@ -71,7 +72,9 @@ function ereignisZeigen(d) {
   li.append(zeit, document.createTextNode(d.text));
   li.dataset.art = d.art || "";
   ereignisListe.prepend(li);
-  while (ereignisListe.children.length > 4) ereignisListe.lastChild.remove();
+  // Mehr behalten und scrollbar (Olivers Test 6h: rutschten zu schnell weg). Vollstaendig steht
+  // alles im Ablaufprotokoll (Tray Menue).
+  while (ereignisListe.children.length > 60) ereignisListe.lastChild.remove();
 }
 
 function verbinden() {
@@ -93,7 +96,12 @@ function verbinden() {
     } else if (d.typ === "mikro") {
       document.getElementById("mikro").textContent = "Mikro: " + (d.name || "keins");
     } else if (d.typ === "erkannt") {
-      zeile("du", d.text || "(nichts verstanden)", `erkannt in ${s(d.sekunden)}`);
+      letzteFrage = zeile("du", d.text || "(nichts verstanden)", `erkannt in ${s(d.sekunden)}`);
+    } else if (d.typ === "antwort_verwerfen") {
+      // Fortsetzung (der erste Teil kommt gleich als ganze Frage) oder Ruhe: die leere Antwort weg,
+      // bei der Fortsetzung auch der erste Teil der Frage. Nichts von "(noch nichts gesagt)".
+      if (antwort) { antwort.remove(); antwort = null; }
+      if (d.frage_auch && letzteFrage) { letzteFrage.remove(); letzteFrage = null; }
     } else if (d.typ === "antwort_start") {
       antwort = zeile("jarvis", "", "");
       if (d.gehirn) {
@@ -118,7 +126,6 @@ function verbinden() {
       if (d.pause !== null) teile.push(`Pause ${s(d.pause)}`);
       if (d.erkennen !== null) teile.push(`Erkennen ${s(d.erkennen)}`);
       teile.push(`Claude ${s(d.claude)}`, `erster Satz ${s(d.satz)}`, `Stimme ${s(d.stimme)}`);
-      if (d.fuellwort !== null && d.fuellwort !== undefined) teile.push(`(Füllwort nach ${s(d.fuellwort)})`);
       if (d.abgabe !== null && d.abgabe !== undefined) teile.push(`(an Sonnet abgegeben nach ${s(d.abgabe)})`);
       if (d.suchen && d.suchen.length) teile.push(`(${d.suchen.join(", ")}; Antwort danach nach ${s(d.nach_werkzeug)})`);
       const info = antwort.querySelector("small");

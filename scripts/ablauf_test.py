@@ -321,11 +321,14 @@ async def fall_ruhe(f: Fenster):
     gesagt = [a for a in antworten[1:] if a.strip()]           # die erste ist die Rom Antwort
     gesprochen = [d for d in f.ab(m, "zustand") if d["zustand"] == "spricht"][1:]
     ereignisse = [d["text"] for d in f.ab(m, "ereignis")]
-    ok = s is not None and not gesagt and not gesprochen
+    sichtbar = _fenster_nachbauen(f, m)
+    leer_angezeigt = any("(noch nichts gesagt)" in t for _, t in sichtbar)   # 6i: darf nicht stehen
+    ok = s is not None and not gesagt and not gesprochen and not leer_angezeigt
     if s is None:
         from backend import main
         main.ausloesen("Taste")
     return ok, (f'erkannt {f.erkannt(m)}, still {"ja" if s else "NEIN"}, danach gesagt {gesagt or "nichts"}, '
+                f'Fenster {"zeigt (noch nichts gesagt)" if leer_angezeigt else "ohne leere Antwort"}, '
                 f'Ereignisse {ereignisse[-3:]}')
 
 
@@ -353,16 +356,87 @@ async def fall_fortsetzung(f: Fenster):
             aktuell = ""
         elif x["typ"] == "antwort_stueck" and aktuell is not None:
             aktuell += x["text"]
-        elif x["typ"] == "antwort_unterbrochen" and aktuell is not None:
+        elif x["typ"] in ("antwort_unterbrochen", "antwort_verwerfen") and aktuell is not None:
             aktuell = x.get("text") or ""
     if aktuell is not None:
         gehoert.append(aktuell)
     gesprochen = [a for a in gehoert if a.strip()]
-    ok = (d is not None and bool(zusammen) and len(gesprochen) == 1 and enthaelt(gesprochen[0], "madrid"))
+    # 6i: Im Fenster steht die Frage als EIN Eintrag mit dem ganzen Text, ohne "(noch nichts gesagt)"
+    sichtbar = _fenster_nachbauen(f, m)
+    fragen = [t for a, t in sichtbar if a == "du"]
+    fenster_ok = (len(fragen) == 1 and enthaelt(fragen[0], "spanien") and enthaelt(fragen[0], "hauptstadt")
+                  and not any("(noch nichts gesagt)" in t for _, t in sichtbar))
+    ok = (d is not None and bool(zusammen) and len(gesprochen) == 1 and enthaelt(gesprochen[0], "madrid")
+          and fenster_ok)
     main.ausloesen("Taste")       # Folgefrage Fenster beenden
     await _bis_wartet(f, m, 30)
     return ok, (f"erkannt {erkannt}, zusammengeführt {zusammen or 'NEIN'}, Antworten {antworten}, "
+                f"Fenster zeigt {sichtbar}{'' if fenster_ok else ' (FENSTER FALSCH)'}, "
                 f"bis zum ersten Ton {d and d.get('gesamt')} s")
+
+
+async def fall_unklar(f: Fenster):
+    """6i, Olivers Fall a: Eine unvollstaendige Frage gibt Haiku nicht an Sonnet ab, er fragt selbst nach."""
+    m = f.marke()
+    d, antwort, _ = await tippen(f, "Scheisse, jetzt habe ich es gerade vergessen. Ich habe eine Frage und zwar")
+    gehirne = f.gehirne(m)
+    # Geprueft: Haiku bleibt dran und antwortet kurz (eine Rueckfrage, nicht eine lange Antwort).
+    # Ein Fragezeichen ist nicht noetig ("Die Frage hat gefehlt. Schiess los." ist auch eine Rueckfrage).
+    ok = d is not None and gehirne == ["Haiku"] and 0 < len(antwort.strip()) <= 160
+    return ok, f"Gehirn {gehirne}, Antwort {antwort[:120]!r}, erster Ton nach {d and d.get('gesamt')} s"
+
+
+async def fall_geraeusch_folgefrage(f: Fenster):
+    """6i: Geraeusche im Folgefragen Fenster (Atmen, Rascheln, Klicken) werden keine Frage. Vorher erfand
+    Whisper daraus Saetze ("Bis zum naechsten Mal.") und schickte sie an Haiku."""
+    from backend import main
+    m = f.marke()
+    main.ausloesen("Taste")
+    if not await f.zustand(m, "hoert", 3):
+        return False, "Taste: Jarvis hoert nicht zu"
+    sagen("frankreich")
+    if not await f.zustand(m, "folgefrage", 30):
+        return False, f"kein Folgefragen Fenster. Antwort {f.antworten(m)}"
+    t0 = time.perf_counter()
+    m2 = f.marke()
+    rng = np.random.default_rng(3)
+    n = int(1.5 * config.SAMPLERATE)
+    atmen = np.convolve(rng.normal(0, 0.15, n), np.ones(30) / 30, "same") * np.sin(np.pi * np.arange(n) / n)
+    klicks = np.zeros(n, np.float32)
+    for i in range(0, n, 1600):
+        klicks[i:i + 60] = rng.normal(0, 0.4, 60)
+    audio.einspielen(np.concatenate([atmen, np.zeros(4000), klicks]).astype(np.float32))
+    await _bis_wartet(f, m2, config.FOLGEFRAGE_S + 20)
+    neue_fragen = f.erkannt(m2)
+    neue_antworten = f.ab(m2, "antwort_start")
+    ohr = protokoll_seit(t0, "Ohr")
+    ok = not neue_fragen and not neue_antworten
+    return ok, (f"danach erkannt {neue_fragen or 'nichts'}, neue Antworten {len(neue_antworten)}, Protokoll Ohr {ohr}")
+
+
+def _fenster_nachbauen(f: Fenster, m: int) -> list[tuple[str, str]]:
+    """Baut nach, was das Fenster (ui/app.js) aus den Nachrichten seit m zeigt: (art, text) pro Eintrag."""
+    eintraege: list[list[str]] = []
+    antwort = frage = None
+    for x in f.ab(m):
+        if x["typ"] == "erkannt":
+            frage = ["du", x.get("text") or "(nichts verstanden)"]
+            eintraege.append(frage)
+        elif x["typ"] == "antwort_start":
+            antwort = ["jarvis", ""]
+            eintraege.append(antwort)
+        elif x["typ"] == "antwort_stueck" and antwort is not None:
+            antwort[1] += x["text"]
+        elif x["typ"] == "antwort_unterbrochen" and antwort is not None:
+            antwort[1] = x.get("text") or "(noch nichts gesagt)"
+        elif x["typ"] == "antwort_verwerfen":
+            if antwort in eintraege:
+                eintraege.remove(antwort)
+            antwort = None
+            if x.get("frage_auch") and frage in eintraege:
+                eintraege.remove(frage)
+                frage = None
+    return [(a, t.strip()) for a, t in eintraege]
 
 
 async def fall_folgefrage(f: Fenster):
@@ -429,8 +503,6 @@ async def fall_sonnet_unterbrechen(f: Fenster):
     start = await _sonnet_spricht(f, m)
     if not start:
         return False, f"Sonnet kam nicht zum Sprechen. erkannt {f.erkannt(m)}, Gehirn {[d.get('gehirn') for d in f.ab(m, 'antwort_start')]}"
-    fuell = f.ab(m, "ereignis")
-    fuellwort = any(d.get("art") == "fuellwort" for d in fuell)
     # Wie bei Olivers Test 2026-11-30: erst ein paar Saetze hoeren, dann nur "Jarvis" sagen,
     # dann die Zwischenfrage. "Jarvis" allein darf keine Antwort starten.
     await asyncio.sleep(3.5)
@@ -448,6 +520,7 @@ async def fall_sonnet_unterbrechen(f: Fenster):
     m2 = f.marke()
     sagen("tcp_wo")
     d2 = await f.warten(m2, lambda d: d["typ"] == "zeiten", 60)
+    gehirn_wo = f.gehirne(m2)       # 6i: Fragen zur abgebrochenen Sonnet-Antwort beantwortet Sonnet
     letzte = f.antworten(m2)[-1:] or [""]
     gehoert = (u and u["text"] or "").replace(" ...", "")
     # Weiss Bescheid: nennt etwas aus dem gehoerten Teil (oder sagt, dass es erst am Anfang war)
@@ -461,10 +534,10 @@ async def fall_sonnet_unterbrechen(f: Fenster):
     zu_weit = sorted(_begriffe(ungehoert) - _begriffe(gehoert + " " + SAETZE["sonnet_tcp"] + " " + SAETZE["tcp_wo"])
                      & _begriffe(letzte[0]))
     ehrlich = len(zu_weit) <= 2
-    ok = u is not None and madrid and gehirne == ["Sonnet", "Haiku"] and weiss and ehrlich
-    return ok, (f"Füllwort {'ja' if fuellwort else 'nein'}, unterbrochen mit 'Hey Jarvis' {'ja' if u else 'NEIN'} "
+    ok = u is not None and madrid and gehirne == ["Sonnet", "Haiku"] and weiss and ehrlich and gehirn_wo == ["Sonnet"]
+    return ok, (f"Unterbrochen mit 'Hey Jarvis' {'ja' if u else 'NEIN'} "
                 f"(gehört: {u and u['text'][-160:]!r}), erkannt {f.erkannt(m)}, Gehirne {gehirne}, "
-                f"Madrid {'ja' if madrid else 'NEIN'}, "
+                f"Madrid {'ja' if madrid else 'NEIN'}, 'Wo warst du' beantwortet von {gehirn_wo}, "
                 f"'Wo warst du stehen geblieben': {letzte[0][:220]!r}, "
                 f"Begriffe aus dem nicht gehörten Teil: {zu_weit} "
                 f"{'(ok, höchstens 2)' if ehrlich else '(ZU VIELE: behauptet, weiter gewesen zu sein)'}")
@@ -773,7 +846,7 @@ async def fall_abgabe(f: Fenster):
     ok = (d is not None and bool(wechsel) and wechsel[-1].get("gehirn") == "Sonnet"
           and "ABGABE" not in antwort.upper() and bool(antwort.strip()))
     return ok, (f"abgegeben {'ja' if wechsel else 'NEIN'} nach {d and d.get('abgabe')} s, erster Ton nach "
-                f"{d and d.get('gesamt')} s (Füllwort nach {d and d.get('fuellwort')} s), Antwort {antwort[:160]!r}")
+                f"{d and d.get('gesamt')} s, Antwort {antwort[:160]!r}")
 
 
 # ---------------------------------------------------------------- Gedaechtnis (6g)
@@ -803,25 +876,78 @@ def _neuer_prozess() -> None:
         claude_code._prozess.beenden()
 
 
+def _behauptet_gespeichert(antwort: str) -> bool:
+    """6i: Jarvis darf nicht behaupten, es sei schon gespeichert, bevor der Schreiber fertig ist."""
+    import re
+    return bool(re.search(r"\b(gespeichert|erledigt|eingetragen|notiert|abgespeichert|vermerkt)\b", antwort.lower()))
+
+
+async def fall_kein_schreiber(f: Fenster):
+    """6i: Eine normale Frage startet keinen Schreiber (kein [MERKEN])."""
+    t0 = time.perf_counter()
+    d, antwort, _ = await tippen(f, "Wie spät ist es?")
+    schreiber = protokoll_seit(t0, "Schreiber")
+    ok = d is not None and any("nicht gestartet" in z for z in schreiber) and not any("[MERKEN] gesetzt" in z for z in schreiber)
+    return ok, f"Antwort {antwort[:60]!r}, Protokoll Schreiber {schreiber or 'NICHTS'}"
+
+
 async def fall_merken(f: Fenster):
-    """'Merk dir ...' steht danach in der richtigen Datei (ich.md), und eine spaetere Frage in einem
+    """'Merk dir ...' startet den Schreiber ([MERKEN]), steht danach in der richtigen Datei (ich.md) mit
+    Datum, Jarvis behauptet vorher nicht, es sei schon gespeichert, und eine spaetere Frage in einem
     neuen Gespraech benutzt es."""
     from backend import gedaechtnis
-    config.GEDAECHTNIS_SCHREIBEN = True
-    try:
-        d, antwort, _ = await tippen(f, "Merk dir, dass mein Lieblingsessen Lasagne ist.")
-        fertig = await asyncio.to_thread(gedaechtnis.warten, 240)
-    finally:
-        config.GEDAECHTNIS_SCHREIBEN = False
+    t0 = time.perf_counter()
+    d, antwort, _ = await tippen(f, "Merk dir, dass mein Lieblingsessen Lasagne ist.")
+    fertig = await asyncio.to_thread(gedaechtnis.warten, 240)
+    schreiber = protokoll_seit(t0, "Schreiber")
     texte = _alle_texte()
     wo = [Path(p).name for p, t in texte.items() if "lasagne" in t.lower() and not p.endswith("uebersicht.md")]
+    zeile = next((z for t in texte.values() for z in t.splitlines() if "lasagne" in z.lower() and z.startswith("-")), "")
+    heute = time.strftime("%Y-%m-%d")
+    mit_datum = f"(Stand: {heute})" in zeile
+    behauptet = _behauptet_gespeichert(antwort)
     _neuer_prozess()
     await tippen(f, "Wie viel ist zwei plus zwei?")          # neues Gespraech aufwaermen
     d2, antwort2, werkzeuge = await tippen(f, "Was ist eigentlich mein Lieblingsessen?")
-    ok = fertig and "ich.md" in wo and enthaelt(antwort2, "lasagne")
-    return ok, (f"bestätigt {antwort[:60]!r}, gespeichert in {wo or 'NICHTS'}, Schreiber fertig {fertig}. "
-                f"Neues Gespräch, 'Was ist mein Lieblingsessen?': {antwort2[:100]!r}, Werkzeuge {werkzeuge}, "
+    ok = (fertig and "ich.md" in wo and enthaelt(antwort2, "lasagne") and mit_datum and not behauptet
+          and any("[MERKEN] gesetzt" in z for z in schreiber) and any("geändert" in z for z in schreiber))
+    return ok, (f"Antwort {antwort[:60]!r}{' (BEHAUPTET SCHON GESPEICHERT)' if behauptet else ''}, "
+                f"gespeichert in {wo or 'NICHTS'}: {zeile!r}{'' if mit_datum else ' (OHNE DATUM VON HEUTE)'}, "
+                f"Protokoll {schreiber}. Neues Gespräch: {antwort2[:80]!r}, Werkzeuge {werkzeuge}, "
                 f"erster Ton nach {d2 and d2.get('gesamt')} s")
+
+
+async def fall_nebenbei(f: Fenster):
+    """6i: Nebenbei erzaehlt, ohne "merk dir": Claude setzt trotzdem [MERKEN], es landet im Gedaechtnis."""
+    from backend import gedaechtnis
+    t0 = time.perf_counter()
+    d, antwort, _ = await tippen(f, "Übrigens, meine Schwester Lea studiert seit diesem Herbst Medizin in Bern.")
+    fertig = await asyncio.to_thread(gedaechtnis.warten, 240)
+    schreiber = protokoll_seit(t0, "Schreiber")
+    wo = [Path(p).name for p, t in _alle_texte().items() if "lea" in t.lower() and not p.endswith("uebersicht.md")]
+    ok = fertig and any("[MERKEN] gesetzt" in z for z in schreiber) and bool(wo)
+    return ok, f"Antwort {antwort[:80]!r}, gespeichert in {wo or 'NICHTS'}, Protokoll {schreiber}"
+
+
+async def fall_rueckfrage(f: Fenster):
+    """6i: Ist beim Streichen unklar, was gemeint ist, fragt Jarvis von sich aus nach, sobald der
+    Schreiber fertig ist, ohne dass Oliver etwas fragt."""
+    from backend import gedaechtnis, main
+    await tippen(f, "Merk dir: Am Montag habe ich Zahnarzt und am Dienstag Coiffeur.")
+    await asyncio.to_thread(gedaechtnis.warten, 240)
+    t0 = time.perf_counter()
+    m = f.marke()
+    d, antwort, _ = await tippen(f, "Streich den Termin.")
+    await asyncio.to_thread(gedaechtnis.warten, 240)
+    # Jarvis meldet sich von selbst: eine neue Antwort ohne neue Frage
+    meldung = await f.warten(m, lambda x: x["typ"] == "zeiten" and f.ab(m, "zeiten").index(x) >= 1, 60)
+    antworten = f.antworten(m)
+    schreiber = protokoll_seit(t0, "Schreiber")
+    gesagt = [z for z in protokoll_seit(t0, "Code") if "Meldung vom Schreiber" in z]
+    await _bis_wartet(f, m, config.FOLGEFRAGE_S + 30)
+    ok = meldung is not None and bool(gesagt) and any("Rückfrage" in z or "rückfrage" in z for z in schreiber)
+    return ok, (f"Antwort auf 'Streich den Termin.' {antwort[:60]!r}, Schreiber {schreiber}, "
+                f"von sich aus gesagt: {antworten[-1][:120] if meldung else 'NICHTS'!r}")
 
 
 async def fall_vergessen(f: Fenster):
@@ -832,7 +958,7 @@ async def fall_vergessen(f: Fenster):
         d, antwort, _ = await tippen(f, "Vergiss mein Lieblingsessen.")
         fertig = await asyncio.to_thread(gedaechtnis.warten, 240)
     finally:
-        config.GEDAECHTNIS_SCHREIBEN = False
+        config.GEDAECHTNIS_SCHREIBEN = True     # 6i: bleibt an, laeuft ohnehin nur bei [MERKEN]
     noch = [Path(p).name for p, t in _alle_texte().items() if "lasagne" in t.lower()]
     return fertig and not noch, f"bestätigt {antwort[:60]!r}, Lasagne noch in {noch or 'keiner Datei'}"
 
@@ -846,15 +972,20 @@ async def fall_streichen(f: Fenster):
         await tippen(f, "Merk dir, dass ich am Sonntag Beintraining mit Mika habe.")
         await asyncio.to_thread(gedaechtnis.warten, 240)
         vorher = [Path(p).name for p, t in _alle_texte().items() if "training" in t.lower()]
+        # 6i: "am Sonntag" steht als echtes Datum drin, nicht nur als Wochentag
+        import re
+        zeilen = [z for t in _alle_texte().values() for z in t.splitlines() if "training" in z.lower() and z.startswith("-")]
+        echtes_datum = any(re.search(r"(?<!Stand: )\b20\d\d-\d\d-\d\d\b", z) for z in zeilen)
         d, antwort, _ = await tippen(f, "Streich das mit dem Training.")
         fertig = await asyncio.to_thread(gedaechtnis.warten, 240)
     finally:
-        config.GEDAECHTNIS_SCHREIBEN = False
+        config.GEDAECHTNIS_SCHREIBEN = True     # 6i: bleibt an, laeuft ohnehin nur bei [MERKEN]
     noch = [Path(p).name for p, t in _alle_texte().items() if "training" in t.lower()]
     kann_nicht = enthaelt(antwort, "kann ich nicht", "kann nicht", "nur lesen", "keinen schreib")
-    ok = fertig and bool(vorher) and not noch and not kann_nicht
-    return ok, (f"vorher in {vorher or 'NICHTS'}, Antwort {antwort[:80]!r}"
-                f"{' (SAGT, ER KÖNNE NICHT)' if kann_nicht else ''}, Training danach noch in {noch or 'keiner Datei'}")
+    ok = fertig and bool(vorher) and not noch and not kann_nicht and echtes_datum
+    return ok, (f"vorher in {vorher or 'NICHTS'}, Eintrag {zeilen[:1]}{'' if echtes_datum else ' (SONNTAG OHNE DATUM)'}, "
+                f"Antwort {antwort[:80]!r}{' (SAGT, ER KÖNNE NICHT)' if kann_nicht else ''}, "
+                f"Training danach noch in {noch or 'keiner Datei'}")
 
 
 async def fall_notieren(f: Fenster):
@@ -865,7 +996,7 @@ async def fall_notieren(f: Fenster):
         d, antwort, _ = await tippen(f, "Notier dir: Idee für das Projekt, ein Hologramm als Anzeige.")
         fertig = await asyncio.to_thread(gedaechtnis.warten, 240)
     finally:
-        config.GEDAECHTNIS_SCHREIBEN = False
+        config.GEDAECHTNIS_SCHREIBEN = True     # 6i: bleibt an, laeuft ohnehin nur bei [MERKEN]
     gd, no = gedaechtnis.ordner()
     in_notizen = [p.name for p in no.rglob("*.md") if "hologramm" in p.read_text(encoding="utf-8").lower()]
     im_gedaechtnis = [p.name for p in gd.rglob("*.md") if p.name != gedaechtnis.UEBERSICHT
@@ -895,7 +1026,7 @@ async def fall_suche_nicht_merken(f: Fenster):
         d, antwort, werkzeuge = await tippen(f, frage, 180)
         fertig = await asyncio.to_thread(gedaechtnis.warten, 240)
     finally:
-        config.GEDAECHTNIS_SCHREIBEN = False
+        config.GEDAECHTNIS_SCHREIBEN = True     # 6i: bleibt an, laeuft ohnehin nur bei [MERKEN]
     nachher = _alle_texte()
     neu = " ".join(t for p, t in nachher.items() if t != vorher.get(p))
     woerter = lambda t: {w.lower() for w in re.findall(r"[A-ZÄÖÜ][\wäöü]{4,}", t)}
@@ -948,7 +1079,7 @@ async def fall_suche_wissen(f: Fenster):
 
 
 async def fall_sonnet_stopp(f: Fenster):
-    """Stoppwort ganz am Anfang einer Sonnet Antwort (waehrend Fuellwort oder erstem Satz)."""
+    """Stoppwort ganz am Anfang einer Sonnet Antwort (waehrend des ersten Satzes)."""
     from backend import main
     m = f.marke()
     main.ausloesen("Taste")
@@ -998,24 +1129,39 @@ FAELLE = {
     "suche_nicht_merken": ("Nach einer Websuche nichts aus dem Ergebnis im Gedächtnis", fall_suche_nicht_merken, None),
     "gedaechtnis_tempo": ("Fragen ohne Gedächtnisbezug nicht langsamer", fall_gedaechtnis_tempo, None),
     "streichen": ("Streich das mit dem Training: ohne 'vergiss' entfernt", fall_streichen, None),
+    "kein_schreiber": ("Normale Frage startet keinen Schreiber", fall_kein_schreiber, None),
+    "nebenbei": ("Nebenbei Erzähltes startet den Schreiber und landet im Gedächtnis", fall_nebenbei, None),
+    "rueckfrage": ("Unklares Streichen: Jarvis fragt von sich aus nach", fall_rueckfrage, None),
+    "unklar": ("Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe", fall_unklar, None),
+    "geraeusch_folgefrage": ("Geräusch im Folgefragen Fenster wird keine Frage", fall_geraeusch_folgefrage, None),
     "notieren": ("Notier dir: landet in den Notizen", fall_notieren, None),
 }
 
 # Teure Faelle (Testregel ab 2026-12-03): laufen nur, wenn ihr Teil geaendert wurde, auch im Schlusslauf.
 # Einschalten mit --teuer news,gedaechtnis. Einzeln mit Namen aufgerufen laufen sie immer.
 TEUER = {"suche_news": "news", "merken": "gedaechtnis", "vergessen": "gedaechtnis",
-         "suche_nicht_merken": "gedaechtnis", "streichen": "gedaechtnis", "notieren": "gedaechtnis"}
+         "suche_nicht_merken": "gedaechtnis", "streichen": "gedaechtnis", "notieren": "gedaechtnis",
+         "nebenbei": "gedaechtnis", "rueckfrage": "gedaechtnis"}
 
 
 def _test_gedaechtnis() -> None:
-    """Eigene, leere Gedaechtnis Ordner fuer den Test, nie Olivers echte in privat/.
-    Der Schreiber ist aus und wird nur in den Gedaechtnis Faellen eingeschaltet (spart Sonnet)."""
+    """Eigene, leere Gedaechtnis Ordner und ein eigenes Ablaufprotokoll fuer den Test, nie Olivers
+    echte in privat/. Der Schreiber ist an (6i: er laeuft ohnehin nur, wenn Claude [MERKEN] setzt,
+    so prueft jeder Fall nebenbei, dass Claude es nicht unnoetig setzt)."""
     import shutil
     basis = Path("data/test_gedaechtnis").resolve()
     shutil.rmtree(basis, ignore_errors=True)
     config.GEDAECHTNIS_ORDNER = basis / "gedaechtnis"
     config.NOTIZEN_ORDNER = basis / "notizen"
-    config.GEDAECHTNIS_SCHREIBEN = False
+    config.GEDAECHTNIS_SCHREIBEN = True
+    config.PROTOKOLL_ORDNER = Path("data/test_protokoll").resolve()
+
+
+def protokoll_seit(t0: float, wer: str | None = None) -> list[str]:
+    """Zeilen aus dem Ablaufprotokoll seit t0 (time.perf_counter), wahlweise nur von einem."""
+    from backend import protokoll
+    return [f"#{nr:04d} {w}: {was}" for zeit, nr, w, was in list(protokoll.letzte)
+            if zeit >= t0 and (wer is None or w == wer)]
 
 
 async def ablauf(auswahl: list[str]) -> list[tuple[str, bool, str]]:

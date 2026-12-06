@@ -207,7 +207,7 @@ async def echt() -> None:
             await asyncio.sleep(0.1)
         return {"frage": text, "gehirn": start.get("gehirn"), "grund": start.get("grund"),
                 "antwort": antwort, "claude": z and z.get("claude"), "gesamt": z and z.get("gesamt"),
-                "fuellwort": z and z.get("fuellwort")}
+}
 
     zeilen = [f"\n### Test B (echt mit Claude), {time.strftime('%Y-%m-%d %H:%M')}\n"]
     alle = []
@@ -224,14 +224,12 @@ async def echt() -> None:
         werte = [r[feld] for r in liste if r[feld] is not None]
         return f"{statistics.median(werte):.2f} s" if werte else "?"
 
-    zeilen += ["| Gruppe | Fragen | erstes Wort von Claude (Median) | bis zum ersten Ton (Median) | Füllwort |",
-               "|---|---|---|---|---|",
-               f"| Haiku ohne Wechsel | {len(haiku)} | {mittel(haiku, 'claude')} | {mittel(haiku, 'gesamt')} | |",
+    zeilen += ["| Gruppe | Fragen | erstes Wort von Claude (Median) | bis zum ersten Ton (Median) |",
+               "|---|---|---|---|",
+               f"| Haiku ohne Wechsel | {len(haiku)} | {mittel(haiku, 'claude')} | {mittel(haiku, 'gesamt')} |",
                f"| Haiku direkt nach Sonnet | {len(haiku_nach)} | {mittel(haiku_nach, 'claude')} | "
-               f"{mittel(haiku_nach, 'gesamt')} | |",
-               f"| Sonnet | {len(sonnet)} | {mittel(sonnet, 'claude')} | {mittel(sonnet, 'gesamt')} | "
-               f"{sum(1 for r in sonnet if r['fuellwort'] is not None)} von {len(sonnet)} mit Füllwort, "
-               f"nach {mittel(sonnet, 'fuellwort')} |", ""]
+               f"{mittel(haiku_nach, 'gesamt')} |",
+               f"| Sonnet | {len(sonnet)} | {mittel(sonnet, 'claude')} | {mittel(sonnet, 'gesamt')} |", ""]
 
     zeilen += ["| Kette | Gehirne (soll → ist) | Zusammenhang | letzte Antwort |", "|---|---|---|---|"]
     ketten_ok = 0
@@ -308,7 +306,7 @@ async def _jarvis(port: int):
         return {"frage": text, "gehirn": (wechsel[-1] if wechsel else start).get("gehirn"),
                 "grund": (wechsel[-1] if wechsel else start).get("grund"), "antwort": antwort,
                 "claude": z and z.get("claude"), "gesamt": z and z.get("gesamt"),
-                "abgabe": z and z.get("abgabe"), "fuellwort": z and z.get("fuellwort")}
+                "abgabe": z and z.get("abgabe")}
 
     async def aufraeumen():
         abholer.cancel()

@@ -54,6 +54,7 @@ def starten(fenster_oeffnen: Callable[[], None], pausieren: Callable[[bool], Non
     menue = pystray.Menu(
         pystray.MenuItem("Fenster öffnen", lambda s, e: fenster_oeffnen(), default=True),
         pystray.MenuItem(lambda e: "Zuhören fortsetzen" if _pausiert else "Zuhören pausieren", umschalten),
+        pystray.MenuItem("Ablaufprotokoll live", lambda s, e: _protokoll_live()),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Jarvis beenden", schluss),
     )
@@ -73,6 +74,15 @@ def starten(fenster_oeffnen: Callable[[], None], pausieren: Callable[[bool], Non
             traceback.print_exc()
 
     threading.Thread(target=laufen, daemon=True).start()
+
+
+def _protokoll_live() -> None:
+    """Oeffnet das Ablaufprotokoll von heute in einem Fenster, das mitlaeuft."""
+    try:
+        from backend import protokoll
+        protokoll.live_oeffnen()
+    except Exception as fehler:
+        print(f"Tray: Protokoll nicht geoeffnet ({fehler})")
 
 
 def zustand(name: str, text: str) -> None:

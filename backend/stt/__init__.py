@@ -50,6 +50,11 @@ def wortschatz(audio: bytes) -> str | None:
         return None
 
 
+def letzte_werte() -> dict:
+    """Whispers Werte der letzten Erkennung (fuers Ablaufprotokoll), falls die Umsetzung sie kennt."""
+    return dict(getattr(_umsetzung(), "letzte_werte", {}) or {})
+
+
 def erkennen(audio: bytes) -> str:
     """Macht aus einer Aufnahme den gesprochenen Text."""
     if not audio:
