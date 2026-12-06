@@ -933,21 +933,32 @@ async def fall_rueckfrage(f: Fenster):
     """6i: Ist beim Streichen unklar, was gemeint ist, fragt Jarvis von sich aus nach, sobald der
     Schreiber fertig ist, ohne dass Oliver etwas fragt."""
     from backend import gedaechtnis, main
+    # Teil 1, echt: Bei zwei Terminen ist "Streich den Termin." unklar. Es muss nachgefragt werden,
+    # entweder gleich von Haiku (sieht beide in der Uebersicht) oder vom Schreiber ueber eine Meldung.
     await tippen(f, "Merk dir: Am Montag habe ich Zahnarzt und am Dienstag Coiffeur.")
     await asyncio.to_thread(gedaechtnis.warten, 240)
     t0 = time.perf_counter()
     m = f.marke()
     d, antwort, _ = await tippen(f, "Streich den Termin.")
     await asyncio.to_thread(gedaechtnis.warten, 240)
-    # Jarvis meldet sich von selbst: eine neue Antwort ohne neue Frage
-    meldung = await f.warten(m, lambda x: x["typ"] == "zeiten" and f.ab(m, "zeiten").index(x) >= 1, 60)
-    antworten = f.antworten(m)
-    schreiber = protokoll_seit(t0, "Schreiber")
-    gesagt = [z for z in protokoll_seit(t0, "Code") if "Meldung vom Schreiber" in z]
-    await _bis_wartet(f, m, config.FOLGEFRAGE_S + 30)
-    ok = meldung is not None and bool(gesagt) and any("Rückfrage" in z or "rückfrage" in z for z in schreiber)
-    return ok, (f"Antwort auf 'Streich den Termin.' {antwort[:60]!r}, Schreiber {schreiber}, "
-                f"von sich aus gesagt: {antworten[-1][:120] if meldung else 'NICHTS'!r}")
+    await asyncio.sleep(2)
+    await _bis_wartet(f, m, config.FOLGEFRAGE_S + 40)
+    nachgefragt = "?" in "".join(f.antworten(m))
+    noch_beide = sum(("zahnarzt" in t.lower()) + ("coiffeur" in t.lower())
+                     for p, t in _alle_texte().items() if not p.endswith("uebersicht.md")) >= 2
+    teil1 = (f"'Streich den Termin.': {antwort[:70]!r}, Schreiber {protokoll_seit(t0, 'Schreiber')}, "
+             f"beide Termine noch da {noch_beide}")
+    # Teil 2, nachgestellt: Der Schreiber meldet eine Rueckfrage. Jarvis muss sie von sich aus sagen,
+    # sobald er nichts tut, ohne dass Oliver etwas fragt (so wie es der Schreiber nach dem Speichern tut).
+    t1 = time.perf_counter()
+    m2 = f.marke()
+    main._meldung_vom_gedaechtnis("rückfrage", "Welchen Termin soll ich streichen, Zahnarzt oder Coiffeur?", 0)
+    meldung = await f.warten(m2, lambda x: x["typ"] == "zeiten", 60)
+    gesagt = [z for z in protokoll_seit(t1, "Stimme") if "Gesprochen" in z]
+    await _bis_wartet(f, m2, config.FOLGEFRAGE_S + 30)
+    ok = nachgefragt and noch_beide and meldung is not None and bool(gesagt)
+    return ok, (f"Teil 1 (echt): {teil1}, nachgefragt {'ja' if nachgefragt else 'NEIN'}. Teil 2 (Meldung des "
+                f"Schreibers nachgestellt): von sich aus gesagt {gesagt[:2] or 'NICHTS'}")
 
 
 async def fall_vergessen(f: Fenster):

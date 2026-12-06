@@ -197,7 +197,9 @@ def _nur_name(roh: str, nach_unterbrechung: bool, letztes_wort: float | None, da
     if namen:
         # Rufen zaehlt nicht als Inhalt ("Charvis, hallo? Charvis?" kam so vor)
         rest = [w for w in woerter if w not in namen and w not in _RUFEN]
-        return not rest or (len(rest) == 1 and len(rest[0]) <= 3)
+        # Ein kurzes Wort daneben ist meist ein verhoertes "Hey" ("Fai", "Vai", "Bye", 6i: "Faye").
+        # "Danke, Jarvis" (5 Buchstaben) bleibt ein echter Satz.
+        return not rest or (len(rest) == 1 and len(rest[0]) <= 4)
     if (letztes_wort is not None and letztes_wort - 0.3 <= _wakeword_zeit <= letztes_wort + 1.5
             and dauer_s <= 1.5 and len(woerter) <= 3):
         return True
@@ -329,7 +331,7 @@ def _unterbrochen_merken(vorleser: Vorleser, frage: str, ungehoert: str, wahl: W
     """
     global _hinweise
     hinweis = {"text": _hinweis_text(frage, vorleser.gesprochen, vorleser.angefangen, ungehoert, wahl.gehirn),
-               "rest": config.UNTERBRECHEN_HINWEIS_FRAGEN}
+               "rest": config.UNTERBRECHEN_HINWEIS_FRAGEN, "gehirn": wahl.gehirn}
     _hinweise = (_hinweise + [hinweis])[-_HINWEISE_MAX:]
 
 
@@ -579,7 +581,12 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         # Das Gehirn liefert blockierend, darum in einem eigenen Faden.
         # Saetze gehen direkt von hier an den Vorleser, ohne Umweg.
         try:
-            erste = f"{config.ABGABE_VORSPANN}\n{frage}" if wahl.darf_abgeben else frage
+            vorspann = config.ABGABE_VORSPANN
+            if any(h.get("gehirn") == "stark" for h in mit):
+                # 6i: Eine abgebrochene Sonnet-Antwort ist offen (Zustand, keine Stichwortregel). Steht das
+                # nur im Hintergrund, beantwortete Haiku "Wo warst du stehen geblieben?" 3 von 3 Mal selbst.
+                vorspann += config.ABGABE_VORSPANN_OFFEN
+            erste = f"{vorspann}\n{frage}" if wahl.darf_abgeben else frage
             art = lesen(brain.fragen(erste, wahl.modell), wahl.darf_abgeben)
             if art == "abgabe" and not abbruch.is_set():
                 abgeben()

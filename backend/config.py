@@ -112,6 +112,10 @@ ABGABE_ZEICHEN = "[ABGABE]"                 # Haiku gibt an Sonnet ab
 RUHE_ZEICHEN = "[RUHE]"                     # Oliver will nur Ruhe: Jarvis sagt gar nichts, zurueck ins Warten
 MERKEN_ZEICHEN = "[MERKEN]"                 # etwas soll ins Gedaechtnis: nur dann laeuft der Schreiber (6i)
 ABGABE_VORSPANN = "[Schnelles Gehirn]"      # steht vor jeder Frage, die Haiku abgeben darf
+# Zusatz, solange eine abgebrochene Antwort von Sonnet offen ist (6i)
+ABGABE_VORSPANN_OFFEN = (" [Offen: eine abgebrochene Antwort des starken Gehirns, siehe Hintergrund. Bezieht "
+                         "sich diese Nachricht auf sie (weitermachen, wo sie war, was darin kam), antworte nur "
+                         "mit [ABGABE].]")
 ABGABE_NACHRICHT = ("[Übergabe: Das schnelle Gehirn hat dir die letzte Frage des Nutzers abgegeben. "
                     "Beantworte sie jetzt selbst, so gründlich, wie sie es braucht. Erwähne die Übergabe nicht.]")
 # Nach einer ganz gehoerten Antwort ab so vielen Zeichen gelten alte Hinweise zum Abbrechen nicht mehr
