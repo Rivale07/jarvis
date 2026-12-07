@@ -2392,3 +2392,27 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | OK | erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Passt schon, lass gut sein.'], still ja, danach gesagt nichts, Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Sonnet antwortet (abgebrochene Sonnet-Antwort offen)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
 | Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['', 'Madrid'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid')], bis zum ersten Ton 6.89 s |
 | Stoppwort am Anfang einer Sonnet Antwort | OK | "Okay, still." ja, Ereignisse ['Taste: Gespräch beginnt', 'Haiku antwortet (Standard)', 'Haiku gibt an Sonnet ab', 'Unterbrochen durch Reden', 'Weitergeredet, zusammen gefragt: Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert. Sei still.', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+
+### Lauf 2026-12-07 22:17
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['Vier'] |
+| Jarvis, News? / Jarvis, Zeit? sind Fragen, Faye Chavez nur der Name | OK | "Dscharwis, News?" per Taste (Wake Word sprang bei der Teststimme nicht an): erkannt ['Tadis Nuse'], an Claude ja, Antwort 'Unvollständig. Was'. "Dscharwis, Zeit?" per Taste (Wake Word sprang bei der Teststimme nicht an): erkannt ['Jarvis Zeit'], an Claude ja, Antwort '22 Uhr 13.'. "Faye Chavez." gilt als nur der Name: ja |
+| Satz endet mit Jarvis, wird nicht verschluckt | OK | erkannt ['Wie spät ist es? Jarvis'], Antwort ['22 Uhr 14.'] |
+| Schnelle Faktenfrage: eine Suche, keine Seite | OK | 1 Suche(n), 0 Seite(n) gelesen (['Sucht im Netz: Bundespräsident Schweiz 2026']), erster Ton nach 8.02 s, Antwort nach dem Werkzeug 7.86 s, Antwort ' Guy Parmelin.' |
+| Mikro ab und an während der Antwort, danach sofort unterbrechbar | OK | Hey Jarvis: Mikro nach 4.8 s wieder da, unterbrochen nach 4.2 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], Antwort Rom. Reden: Mikro nach 4.9 s wieder da, unterbrochen nach 3.1 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Antwort Madrid |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | **FEHLER** | abgegeben NEIN nach None s, erster Ton nach 2.16 s, Antwort 'Das Sonnenlicht enthält alle Farben. Die Luft streut kurze Wellenlängen viel stärker als lange. Blaues Licht wird also in alle Richtungen verteilt, und du siehs' |
+| Geräusch im Folgefragen Fenster wird keine Frage | OK | danach erkannt nichts, neue Antworten 0, Protokoll Ohr ['#0020 Ohr: Folgefragen Fenster zu, nichts gesagt'] |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | OK | gehört: 'otokoll, das dafür sorgt, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Programm zum anderen kommen.', erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Sorry, ich habe dich unterbrochen. Mach bitte weiter.'], Gehirne ['Sonnet', 'Sonnet'], Fortsetzung: 'Es sitzt auf IP. IP schickt nur Pakete los und garantiert nichts. TCP baut darauf eine saubere Verbindung.\n\nZuerst kommt der Verbindungsaufbau, der Three-Way-Handshake. Der Client schickt ein SYN mit ' |
+
+### Lauf 2026-12-07 22:19
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 2.05 s, erster Ton nach 3.65 s, Antwort 'Das Sonnenlicht enthält alle Farben. Beim Weg durch die Atmosphäre trifft es auf Luftmoleküle. Diese streuen kurzwelliges Licht, also Blau, viel stärker als lan' |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.32 s, erster Ton nach 2.69 s, Antwort 'Das Sonnenlicht enthält alle Farben. Auf dem Weg durch die Atmosphäre trifft es auf Luftmoleküle. Die streuen kurzwelliges Licht, also Blau, viel stärker als la' |

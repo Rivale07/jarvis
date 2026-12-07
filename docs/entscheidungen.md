@@ -2,6 +2,15 @@
 
 Kurz festhalten, was gewählt wurde und warum. Neueste oben.
 
+## 2026-12-07 Zehnte Runde (6k): Aufräumen
+
+| Thema | Entscheidung | Warum |
+|---|---|---|
+| Zustand | Ein zentraler Zustand in `backend/ablauf.py` mit einer festen Liste erlaubter Wechsel. Jeder Wechsel kommt mit Grund ins Ablaufprotokoll ("Zustand: spricht → hoert, Grund: Oliver redet"). Ein unerlaubter Wechsel wird laut protokolliert, aber nicht blockiert | Ein Block hätte bei einer vergessenen Lücke Jarvis hängen lassen. So zeigen die Tests, ob die Liste stimmt (bisher kein unerlaubter Wechsel) |
+| Wettläufe | Wechsel aus anderen Fäden (erster Ton, Werkzeug, Abgabe) geschehen sofort und nur aus passenden Zuständen (`nur_aus`). Kommt einer zu spät, bleibt der Zustand und das Protokoll sagt "kommt zu spät" | Vorher wechselte der Zustand erst im Hauptfaden. Dazwischen konnte ein spätes "spricht" ein schon gesetztes "hoert" überschreiben (Art "Schiess los.") |
+| Abbruch | Die drei Schalter `abbruch`, `stoppwort` und `durch_reden` sind ein Objekt `ablauf.Abbruch` mit Grund. `ruhe` und `merken` bleiben getrennt | Das sind Zeichen von Claude, kein Abbruch. Zusammengelegt würden sie mehr verstecken als klären |
+| Aufteilung | `main.py` (1198 Zeilen) ist aufgeteilt in `gespraech.py`, `antworten.py`, `hoeren.py`, `fenster.py`, `ablauf.py`. `main.py` behält Start, Wächter und Beenden. Die Teile wurden wörtlich verschoben, nur Namen öffentlich gemacht | Kein geändertes Verhalten. `main.py` reicht `ausloesen`, `pausieren`, `_nur_name`, `_meldung_vom_gedaechtnis` und `ablauf` für die Testskripte weiter |
+
 ## 2026-12-06 Neunte Runde (6j)
 
 | Thema | Entscheidung | Warum |
