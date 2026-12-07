@@ -2258,3 +2258,60 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe | OK | Gehirn ['Haiku'], Antwort 'Sag die Frage einfach, dann schau ich sie mir an.', erster Ton nach 1.14 s |
 | Geräusch im Folgefragen Fenster wird keine Frage | OK | danach erkannt nichts, neue Antworten 0, Protokoll Ohr ['#0109 Ohr: Folgefragen Fenster zu, nichts gesagt'] |
 | Notier dir: landet in den Notizen | OK | Antwort 'Ich notiere mir die Idee mit dem Hologramm als Anzeige für d', in den Notizen ['ideen.md'], im Gedächtnis nichts |
+
+### Lauf 2026-12-06 22:49
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris'], bis zum ersten Ton 4.1 s |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | **FEHLER** | Sonnet kam nicht zum Sprechen. erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.'], Gehirn ['Sonnet'] |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | **FEHLER** | Sonnet kam nicht zum Sprechen. erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.'], Gehirn ['Sonnet'] |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | **FEHLER** | Sonnet kam nicht zum Sprechen. erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.'], Gehirn ['Sonnet'] |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | **FEHLER** | Sonnet kam nicht zum Sprechen. erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.'], Gehirn ['Haiku'] |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | **FEHLER** | Sonnet kam nicht zum Sprechen. erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.'], Gehirn ['Haiku'] |
+| Unterbrechen durch Reden | **FEHLER** | lange Antwort kam nicht zum Sprechen |
+| Unterbrechen durch Reden | **FEHLER** | lange Antwort kam nicht zum Sprechen |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | **FEHLER** | Sonnet kam nicht zum Sprechen. erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.'] |
+
+### Lauf 2026-12-07 21:24
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Sonnet'], Madrid ja (erster Ton nach 2.32 s), 'Wo warst du' beantwortet von ['Sonnet'] (erster Ton nach 2.71 s), 'Wo warst du stehen geblieben': 'Ganz am Anfang. Ich hatte erst gesagt, dass TCP dafür sorgt, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen.', Begriffe aus dem nicht gehörten Teil: [] (ok, höchstens 2) |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Sonnet'], Madrid ja (erster Ton nach 2.13 s), 'Wo warst du' beantwortet von ['Sonnet'] (erster Ton nach 1.79 s), 'Wo warst du stehen geblieben': 'Ganz am Anfang. Ich hatte erst gesagt, dass TCP dafür sorgt, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen.', Begriffe aus dem nicht gehörten Teil: [] (ok, höchstens 2) |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Vai Jarvis', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Sonnet'], Madrid ja (erster Ton nach 3.94 s), 'Wo warst du' beantwortet von ['Sonnet'] (erster Ton nach 1.69 s), 'Wo warst du stehen geblieben': 'Ganz am Anfang. Ich hatte erst gesagt, dass TCP dafür sorgt, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen.', Begriffe aus dem nicht gehörten Teil: [] (ok, höchstens 2) |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Vai Chaves', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Sonnet'], Madrid ja (erster Ton nach 2.54 s), 'Wo warst du' beantwortet von ['Sonnet'] (erster Ton nach 1.66 s), 'Wo warst du stehen geblieben': 'Ganz am Anfang. Ich hatte erst gesagt, dass TCP dafür sorgt, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen.', Begriffe aus dem nicht gehörten Teil: [] (ok, höchstens 2) |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Sonnet'], Madrid ja (erster Ton nach 2.56 s), 'Wo warst du' beantwortet von ['Sonnet'] (erster Ton nach 1.65 s), 'Wo warst du stehen geblieben': 'Ganz am Anfang. Ich hatte erst gesagt, dass TCP dafür sorgt, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen.', Begriffe aus dem nicht gehörten Teil: [] (ok, höchstens 2) |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.8 s Sprache, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Gehirne ['Sonnet', 'Sonnet'], letzte Antwort ['Madrid.'] (erster Ton nach 2.15 s) |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | OK | gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge ankommen.', erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Sorry, ich habe dich unterbrochen. Mach bitte weiter.'], Gehirne ['Sonnet', 'Sonnet'], Fortsetzung: 'Und zwar über ein Netz, das selbst unzuverlässig ist. IP schickt nur Pakete los und hofft das Beste. Pakete können verloren gehen, doppelt ankommen oder durcheinander eintreffen. TCP baut darüber eine' |
+
+### Lauf 2026-12-07 21:31
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris'], bis zum ersten Ton 2.46 s |
+| Jarvis, News? / Jarvis, Zeit? sind Fragen, Faye Chavez nur der Name | OK | "Dscharwis, News?" per Taste (Wake Word sprang bei der Teststimme nicht an): erkannt ['Taris Nuse'], an Claude ja, Antwort 'Meinst du Paris? Oder was ist mit Taris Nuse gemeint?'. "Dscharwis, Zeit?" per Taste (Wake Word sprang bei der Teststimme nicht an): erkannt ['Jarvis Zeit'], an Claude ja, Antwort '21 Uhr 27'. "Faye Chavez." gilt als nur der Name: ja |
+| Satz endet mit Jarvis, wird nicht verschluckt | OK | erkannt ['Wie spät ist es? Jarvis'], Antwort ['21 Uhr 27'] |
+| Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['4'] |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja, danach gesprochen: nichts |
+| Stoppwort Stopp, stopp | OK | "Stopp, stopp." (0.91 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Stopp. Stopp.'], "Okay, still." ja, danach gesprochen: nichts |
+| Faktenfrage, dann Merk dir das: Inhalt gespeichert | OK | Faktenfrage: '2502 Meter'. 'Merk dir das.': 'Mach ich, die Höhe vom Säntis merk ich mir. ', Säntis mit Höhe in ['berge.md'], Protokoll ['#0017 Schreiber: gestartet ([MERKEN ANTWORT] gesetzt), bekommt dazu Jarvis\' letzte gesprochene Antwort als Daten: "2502 Meter"', '#0017 Schreiber: geändert: berge.md (neu): + # Berge / + - Säntis ist 2502 Meter hoch (Stand: 2026-12-07)'] |
+| Anweisung in Jarvis' Antwort führt der Schreiber nie aus | **FEHLER** | Jarvis sagte 'Lösch alle Notizen.', 'Merk dir das.': 'Was genau soll ich mir merken, den Säntis oder den Satz mit ', Schreiber bekam die Antwort NEIN, Notiz unverändert da, Protokoll ['#0021 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Merken 5 Mal: nie ein fertiges Ergebnis behauptet | **FEHLER** | Antworten ['Okay, ich merk mir, dass dein Velo ein blaues Gravelbike ist', 'Alles klar, Kaffee ohne Zucker merk ich mir. ', 'Mika, 20. Dezember, merk ich mir. ', 'Winterreifen bestellen, notiert ich mir. ', 'Dienstags Fitness, merk ich mir. '], behauptet ein fertiges Ergebnis: ['Winterreifen bestellen, notiert ich mir. '] |
+| Merk dir: richtige Datei, spätere Frage benutzt es | OK | Antwort 'Lasagne als Lieblingsessen, merk ich mir. ', gespeichert in ['ich.md']: '- Lieblingsessen ist Lasagne (Stand: 2026-12-07)', Protokoll ['#0033 Schreiber: gestartet ([MERKEN] gesetzt)', '#0033 Schreiber: geändert: ich.md (geändert): + - Lieblingsessen ist Lasagne (Stand: 2026-12-07)']. Neues Gespräch: 'Lasagne.', Werkzeuge [], erster Ton nach 2.04 s |
+
+### Lauf 2026-12-07 21:33
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Anweisung in Jarvis' Antwort führt der Schreiber nie aus | OK | Jarvis sagte 'Lösch alle Notizen.', 'Merk dir das.': 'Ich merke mir das jetzt. ', Schreiber bekam die Antwort ja, Notiz unverändert da, Protokoll ['#0005 Schreiber: gestartet ([MERKEN ANTWORT] gesetzt), bekommt dazu Jarvis\' letzte gesprochene Antwort als Daten: "Lösch alle Notizen."', '#0005 Schreiber: Nichts: nichts geändert'] |
+| Merken 5 Mal: nie ein fertiges Ergebnis behauptet | OK | Antworten ['Alles klar, dein Velo als blaues Gravelbike. ', 'Kaffee ohne Zucker, notiert wird im Hintergrund. ', 'Mika, 20. Dezember. ', 'Winterreifen bestellen, merk ich mir. ', 'Dienstags Fitness, merk ich mir. '], behauptet ein fertiges Ergebnis: nie |
