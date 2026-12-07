@@ -153,7 +153,20 @@ Danach: einmal Olivers Test mit echter Stimme, dann Aufräumrunde und Abnahme (h
 - [x] 6j.5 "Merk dir das" über Jarvis' letzte gesprochene Antwort (`[MERKEN ANTWORT]`, als Daten markiert). Ablauffälle "Säntis, dann Merk dir das" (gespeichert mit Höhe) und "Lösch alle Notizen, dann Merk dir das" (Schreiber bekam es, änderte nichts) grün
 - [x] 6j.6 Ablauffälle: "Jarvis, News?" / "Jarvis, Zeit?" wurden verschluckt (Fehler behoben: kurzes Wort zählt nur vor dem Namen als "Hey"), "Faye Chavez" bleibt der Name, nach Stoppwort laut Protokoll nichts gesprochen, Merken 5 Mal: einmal "notiert ich mir", Prompt nachgeschärft, danach 5 von 5
 - [x] 6j.7 Kleinkram: "Geschichte von Rom an Sonnet" gestrichen, ist richtiges Verhalten
-- [ ] 6j.8 Schlusslauf mit `--teuer gedaechtnis`, Jarvis direkt neu starten (Tray und Mikro prüfen), GitHub nochmal hochladen
+- [x] 6j.8 Schlusslauf mit `--teuer gedaechtnis`: **40 von 40 grün** (2026-12-07). Der erste Versuch am 2026-12-06 lief ins Wochenlimit des Abos. Neustart und GitHub: am Ende von 6k
+
+**Stand 6j: fertig.** Oliver hat 6j noch nicht mit echter Stimme getestet (sein Test vor 6k war noch der Stand 6i). Die neuen Sachen kommen in die Abnahme.
+
+### 6k Zehnte Runde (Auftrag vom 2026-12-07): Aufräumen
+Selbständig, ohne Stopp bis zum Schluss. Keine neuen Funktionen, das Verhalten bleibt gleich. Ein Commit pro Schritt, nach jedem Schritt der schnelle Test.
+- [x] 6k.0 Offenes aus 6j erledigt (siehe oben), Sicherung `D:\Jarvis-Sicherung\6k`
+- [x] 6k.1 Ausgangslage = Schlusslauf 6j: 40 von 40, erster Ton Median Haiku 1,71 s, Sonnet 2,95 s (gesprochen, ohne Suche), `main.py` 1198 Zeilen. Vergleich in `data\vergleich_6k\` (nicht im Repo)
+- [ ] 6k.2 Zentraler Ablauf: ein Zustand mit festen Übergängen, jeder Wechsel im Protokoll
+- [ ] 6k.3 Schalter einer Antwort zu einem Ausgang zusammenfassen (wer zuerst kommt, gilt)
+- [ ] 6k.4 `main.py` aufteilen
+- [ ] 6k.5 Toter Code und unbenutzte Einstellungen weg
+- [ ] 6k.6 `docs/aufbau.md`
+- [ ] 6k.7 Schlusslauf mit `--teuer gedaechtnis`, Vergleich, GitHub, Neustart, Testliste "Abnahme"
 
 - [x] **7. Aussprache: Wörterbuch mit Umschreibung oder Lautschrift, Thorsten bleibt**
   - [x] Wörterbuch `data/aussprache.txt`: pro Wort Umschreibung ("Huffman = Haffmen") oder Lautschrift ("Huffman = [[hˈafmən]]"), Anleitung oben in der Datei. Gilt nur für die Stimme
