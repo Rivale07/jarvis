@@ -203,7 +203,7 @@ async def echt() -> None:
         start = next((d for d in f.ab(m, "antwort_start")), {})
         antwort = "".join(d["text"] for d in f.ab(m, "antwort_stueck"))
         await f.zustand(m, "wartet", 10)
-        while main._zustand_jetzt != "wartet":
+        while main.ablauf.jetzt() != "wartet":
             await asyncio.sleep(0.1)
         return {"frage": text, "gehirn": start.get("gehirn"), "grund": start.get("grund"),
                 "antwort": antwort, "claude": z and z.get("claude"), "gesamt": z and z.get("gesamt"),
@@ -301,7 +301,7 @@ async def _jarvis(port: int):
         wechsel = f.ab(m, "antwort_gehirn")
         antwort = "".join(d["text"] for d in f.ab(m, "antwort_stueck"))
         await f.zustand(m, "wartet", 10)
-        while main._zustand_jetzt != "wartet":
+        while main.ablauf.jetzt() != "wartet":
             await asyncio.sleep(0.1)
         return {"frage": text, "gehirn": (wechsel[-1] if wechsel else start).get("gehirn"),
                 "grund": (wechsel[-1] if wechsel else start).get("grund"), "antwort": antwort,

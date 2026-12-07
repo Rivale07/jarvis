@@ -161,7 +161,7 @@ Danach: einmal Olivers Test mit echter Stimme, dann Aufräumrunde und Abnahme (h
 Selbständig, ohne Stopp bis zum Schluss. Keine neuen Funktionen, das Verhalten bleibt gleich. Ein Commit pro Schritt, nach jedem Schritt der schnelle Test.
 - [x] 6k.0 Offenes aus 6j erledigt (siehe oben), Sicherung `D:\Jarvis-Sicherung\6k`
 - [x] 6k.1 Ausgangslage = Schlusslauf 6j: 40 von 40, erster Ton Median Haiku 1,71 s, Sonnet 2,95 s (gesprochen, ohne Suche), `main.py` 1198 Zeilen. Vergleich in `data\vergleich_6k\` (nicht im Repo)
-- [ ] 6k.2 Zentraler Ablauf: ein Zustand mit festen Übergängen, jeder Wechsel im Protokoll
+- [x] 6k.2 Zentraler Ablauf `backend/ablauf.py`: ein Zustand mit festen Übergängen, jeder Wechsel mit Grund im Protokoll. Wechsel aus anderen Fäden geschehen sofort und nur aus passenden Zuständen (`nur_aus`), `_hoert` und `_zustand_jetzt` sind weg. Schneller Test 8 von 8, 63 Wechsel, kein unerlaubter
 - [ ] 6k.3 Schalter einer Antwort zu einem Ausgang zusammenfassen (wer zuerst kommt, gilt)
 - [ ] 6k.4 `main.py` aufteilen
 - [ ] 6k.5 Toter Code und unbenutzte Einstellungen weg

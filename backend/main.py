@@ -20,7 +20,7 @@ from pathlib import Path
 
 from websockets.asyncio.server import serve
 
-from backend import audio, brain, config, gedaechtnis, persona, protokoll, stt, tray, tts, wakeword
+from backend import ablauf, audio, brain, config, gedaechtnis, persona, protokoll, stt, tray, tts, wakeword
 from backend.brain.wahl import ABGABE_GRUND, Wahl, waehlen
 from backend.vorlesen import SatzSammler, Vorleser
 
@@ -29,7 +29,6 @@ PROTOKOLL = Path(__file__).resolve().parent.parent / "data" / "logs" / "zeiten_2
 
 _loop: asyncio.AbstractEventLoop | None = None
 _belegt = asyncio.Lock()     # immer nur ein Gespraech gleichzeitig
-_hoert = False               # Jarvis nimmt gerade auf oder erkennt, dann nicht unterbrechen
 _pausiert = False            # Zuhoeren pausiert (Tray Menue): kein Wake Word, kein Reden, keine Taste
 _unterbrechen = None         # waehrend einer Antwort: stoppt Claude und Stimme
 # Nach einem Unterbrechen: Hintergrund, der unsichtbar mit den naechsten Fragen an Claude geht.
@@ -40,7 +39,6 @@ _HINWEISE_MAX = 2
 _letzte_antwort = ""         # die letzte Antwort, die Jarvis wirklich gesprochen hat (ganze Saetze, 6j)
 _fenster = []                # offene Fenster
 _aufgaben = set()            # laufende Aufgaben festhalten, sonst raeumt Python sie weg
-_zustand_jetzt = "wartet"
 _suchwoerter: list = []      # fertige Toene fuer "Ich schau kurz nach.", beim Start erzeugt
 _such_nr = 0
 _werkzeug_ziel = None        # die laufende Antwort will wissen, wenn Claude ein Werkzeug benutzt
@@ -51,20 +49,6 @@ def _werkzeug_benutzt(name: str, eingabe: dict) -> None:
     ziel = _werkzeug_ziel
     if ziel is not None:
         ziel(name, eingabe)
-
-# Zustaende fuer die Anzeige. Text fuer die Statuszeile.
-ZUSTAENDE = {
-    "wartet": "Bereit.",
-    "hoert": "Hoere zu ...",
-    "erkennt": "Erkenne ...",
-    "denkt": "Denke ...",
-    "sucht": "Sucht im Netz ...",
-    "spricht": "Spricht ...",
-    "folgefrage": "Hoere noch zu ...",
-    "unterbrochen": "Unterbrochen.",
-    "pausiert": "Pausiert.",
-    "kein_mikro": "Kein Mikro gefunden. Ich versuche es weiter.",
-}
 
 # Nur ganz eindeutige Stoppwoerter, als Abkuerzung (kosten so nichts). Alles andere ("passt schon",
 # "lass gut sein", "okay reicht") geht an Haiku, und der erkennt selbst, ob Oliver nur Ruhe will
@@ -88,15 +72,27 @@ async def _senden(typ: str, **daten) -> None:
             pass
 
 
-async def _zustand(zustand: str, text: str | None = None, **daten) -> None:
-    """Meldet, was Jarvis gerade tut. text ersetzt den Standardtext.
-    daten geht mit ans Fenster (z. B. sekunden beim Zuhoeren auf Folgefragen)."""
-    global _zustand_jetzt
-    _zustand_jetzt = zustand
-    text = text or ZUSTAENDE[zustand]
+async def _zustand_zeigen(zustand: str, text: str, **daten) -> None:
+    """Tray und Fenster bekommen den Zustand (immer im Hauptfaden)."""
     tray.zustand(zustand, text)
     await _senden("zustand", zustand=zustand, text=text, **daten)
     await _senden("status", text=text)
+
+
+async def _zustand(zustand: str, grund: str, text: str | None = None, **daten) -> None:
+    """Wechselt den zentralen Zustand (backend/ablauf.py) und zeigt ihn. text ersetzt den
+    Standardtext. daten gehen mit ans Fenster (z. B. sekunden beim Zuhoeren auf Folgefragen)."""
+    await _zustand_zeigen(zustand, ablauf.wechseln(zustand, grund, text), **daten)
+
+
+def _zustand_aus_faden(zustand: str, grund: str, text: str | None = None,
+                       nur_aus: set[str] | None = None) -> None:
+    """Wie _zustand, aus einem anderen Faden (Antwort, Stimme): Der Zustand wechselt sofort, nur das
+    Anzeigen geschieht im Hauptfaden. Vorher wechselte auch der Zustand erst dort (6k).
+    nur_aus: siehe ablauf.wechseln."""
+    text = ablauf.wechseln(zustand, grund, text, nur_aus)
+    if text is not None:
+        _aus_faden(_zustand_zeigen(zustand, text))
 
 
 _EREIGNIS_WER = {"ausloeser": "Ohr", "unterbrechen": "Ohr", "ignoriert": "Ohr", "mikro": "Ohr",
@@ -378,7 +374,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
       ("reden", pcm)    durch Reden unterbrochen, pcm ist das Gesagte
       "fehler"
     """
-    global _hinweise, _unterbrechen, _hoert
+    global _hinweise, _unterbrechen
     global _werkzeug_ziel, _letzte_antwort
     loop = asyncio.get_running_loop()
     stuecke: asyncio.Queue = asyncio.Queue()
@@ -387,7 +383,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
 
     def erster_ton():
         if not sucht.is_set():
-            _aus_faden(_zustand("spricht"))
+            _zustand_aus_faden("spricht", "erster Ton", nur_aus={"denkt"})
 
     vorleser = Vorleser(bei_erstem_ton=erster_ton)
     sammler = SatzSammler()
@@ -417,11 +413,10 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
     durch_reden = threading.Event()
 
     def reden_beginnt():
-        global _hoert
         durch_reden.set()
-        _hoert = True
+        # Zuerst der Zustand: ab jetzt nimmt Jarvis auf, ein Ausloeser unterbricht nichts mehr
+        _zustand_aus_faden("hoert", "Oliver redet (unterbricht die Antwort)")
         unterbrechen()
-        _aus_faden(_zustand("hoert"))
         _aus_faden(ereignis("unterbrechen", "Unterbrochen durch Reden"))
 
     stoppwort = threading.Event()
@@ -493,7 +488,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
             vorleser.satz(satz)
         loop.call_soon_threadsafe(stuecke.put_nowait, ("stueck", " "))
         sucht.set()
-        _aus_faden(_zustand("sucht", text))
+        _zustand_aus_faden("sucht", f"Werkzeug {name}", text, nur_aus={"denkt", "spricht", "sucht"})
         _aus_faden(ereignis("suche", text, wer=wahl.modell.capitalize()))
         if name == "WebFetch":
             protokoll.eintrag(wahl.modell.capitalize(), f"Seite: {eingabe.get('url', '')}")
@@ -517,7 +512,8 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
             # Suche vorbei, Claude schreibt wieder
             sucht.clear()
             marken["nach_werkzeug"] = time.perf_counter()
-            _aus_faden(_zustand("spricht" if vorleser.erster_ton else "denkt"))
+            _zustand_aus_faden("spricht" if vorleser.erster_ton else "denkt", "Werkzeug fertig, Claude schreibt",
+                               nur_aus={"sucht"})
         if "claude_erstes" not in marken:
             marken["claude_erstes"] = time.perf_counter()
         for satz in sammler.dazu(stueck):
@@ -584,7 +580,8 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         marken["abgabe"] = time.perf_counter()
         wahl.gehirn, wahl.grund, wahl.darf_abgeben = "stark", ABGABE_GRUND, False
         print(f"Gehirn: Haiku gibt an {wahl.modell.capitalize()} ab")
-        _aus_faden(_zustand("denkt", f"Denkt gründlich ({wahl.modell.capitalize()}) ..."))
+        _zustand_aus_faden("denkt", "Haiku gibt an Sonnet ab", f"Denkt gründlich ({wahl.modell.capitalize()}) ...",
+                           nur_aus={"denkt"})
         _aus_faden(_senden("antwort_gehirn", gehirn=wahl.modell.capitalize(), grund=wahl.grund))
         _aus_faden(ereignis("gehirn", f"Haiku gibt an {wahl.modell.capitalize()} ab"))
 
@@ -617,9 +614,10 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
     fehler = False
     try:
         if wahl.gehirn == "stark":
-            await _zustand("denkt", f"Denkt gründlich ({wahl.modell.capitalize()}) ...")
+            await _zustand("denkt", f"Frage an {wahl.modell.capitalize()}",
+                           f"Denkt gründlich ({wahl.modell.capitalize()}) ...")
         else:
-            await _zustand("denkt")
+            await _zustand("denkt", f"Frage an {wahl.modell.capitalize()}")
         await _senden("antwort_start", gehirn=wahl.modell.capitalize(), grund=wahl.grund)
         faden = asyncio.create_task(asyncio.to_thread(arbeiten))
         erstes = True
@@ -683,7 +681,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
             return "still"
         if pcm:
             return ("reden", pcm, marken_reden)
-        await _zustand("unterbrochen")
+        await _zustand("unterbrochen", "Wake Word, Taste oder Fenster")
         return "unterbrochen"
     schreiber_geben()
     if fehler:
@@ -714,7 +712,6 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
     meldung: text ist keine Frage von Oliver, sondern eine Meldung an Claude (z. B. Rueckfrage vom
     Gedaechtnis). Claude sagt sie in eigenen Worten, danach ist das Folgefragen Fenster offen.
     """
-    global _hoert
     async with _belegt:
         pcm, marken, folge, nach_unterbrechung = None, {}, False, False
         als_folge = False          # die aktuelle Frage kam im Folgefragen Fenster
@@ -729,11 +726,11 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                     break
                 if text is None:
                     if pcm is None:
-                        _hoert = True
                         if folge:
-                            await _zustand("folgefrage", sekunden=config.FOLGEFRAGE_S)
+                            await _zustand("folgefrage", "Antwort fertig, Folgefragen Fenster",
+                                           sekunden=config.FOLGEFRAGE_S)
                         else:
-                            await _zustand("hoert")
+                            await _zustand("hoert", "nach Unterbrechen" if nach_unterbrechung else "Gespräch beginnt")
                         warten = config.FOLGEFRAGE_S if folge else config.WARTEN_AUF_SPRACHE_S
                         vorlauf = 0.0 if folge else _vorlauf_holen()
                         mindest = config.FOLGEFRAGE_AB_S if folge else 0.1
@@ -748,10 +745,9 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                             protokoll.eintrag("Ohr", "Folgefragen Fenster zu, nichts gesagt" if folge
                                               else "Nichts gehört")
                             if not folge and not _pausiert:
-                                await _zustand("wartet", "Nichts gehoert.")
+                                await _zustand("wartet", "nichts gehört", "Nichts gehoert.")
                             break
-                    _hoert = True
-                    await _zustand("erkennt")
+                    await _zustand("erkennt", "Oliver hat geredet")
                     roh = None
                     if nach_unterbrechung and len(pcm) <= 1.8 * 2 * config.SAMPLERATE:
                         # Kurz nach dem Unterbrechen ist oft ein Stoppwort gemeint ("Okay, reicht", mit dem
@@ -764,7 +760,6 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                     if roh is None:
                         roh = await asyncio.to_thread(_erkennen, pcm)
                     marken["text_fertig"] = time.perf_counter()
-                    _hoert = False
                     text = _ohne_wakeword(roh)
                     # Sprechdauer ohne den Rand, den die Aufnahme vorne und hinten dazugibt
                     dauer_s = len(pcm) / 2 / config.SAMPLERATE - 0.5
@@ -812,7 +807,7 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
 
                 if ist_stoppwort(text):
                     protokoll.eintrag("Ohr", f'Stoppwort "{text}": still, zurück ins Warten')
-                    await _zustand("wartet", "Okay, still.")
+                    await _zustand("wartet", "Stoppwort", "Okay, still.")
                     await _senden("still")
                     return
 
@@ -831,7 +826,7 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                 if not (isinstance(ausgang, tuple) and ausgang[0] == "fortsetzung"):
                     protokoll.neue_frage()     # was jetzt kommt, ist eine neue Frage
                 if ausgang == "still":
-                    await _zustand("wartet", "Okay, still.")
+                    await _zustand("wartet", "Stoppwort oder Ruhe gewünscht", "Okay, still.")
                     await _senden("still")
                     return
                 if ausgang == "fertig":
@@ -846,11 +841,10 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                 else:
                     break
         finally:
-            _hoert = False
             if _pausiert:
-                await _zustand("pausiert")
-            elif _zustand_jetzt not in ("wartet", "kein_mikro"):
-                await _zustand("wartet")
+                await _zustand("pausiert", "Gespräch zu Ende, Zuhören pausiert")
+            elif ablauf.jetzt() not in ("wartet", "kein_mikro"):
+                await _zustand("wartet", "Gespräch zu Ende")
 
 
 # ---------------------------------------------------------------- Ausloeser
@@ -887,7 +881,7 @@ def _ausloesen_hier(woher: str) -> None:
         protokoll.neue_frage()
         _aufgabe(ereignis("ausloeser", f"{woher}: Gespräch beginnt"))
         _aufgabe(_gespraech())
-    elif _unterbrechen is not None and not _hoert:
+    elif _unterbrechen is not None and not ablauf.hoert_gerade():
         _vorlauf = vorlauf
         _aufgabe(ereignis("unterbrechen", f"Unterbrochen durch {woher}"))
         _unterbrechen()
@@ -904,15 +898,16 @@ def _pausieren_hier(an: bool) -> None:
     if an and _unterbrechen is not None:
         _unterbrechen()
     if an or not _belegt.locked():
-        _aufgabe(_zustand("pausiert" if an else "wartet"))
+        _aufgabe(_zustand("pausiert" if an else "wartet",
+                          "Zuhören pausiert" if an else "Zuhören fortgesetzt"))
 
 
 async def _verbindung(ws) -> None:
     _fenster.append(ws)
     try:
-        await ws.send(json.dumps({"typ": "zustand", "zustand": _zustand_jetzt,
-                                  "text": ZUSTAENDE[_zustand_jetzt]}))
-        await ws.send(json.dumps({"typ": "status", "text": ZUSTAENDE[_zustand_jetzt]}))
+        await ws.send(json.dumps({"typ": "zustand", "zustand": ablauf.jetzt(),
+                                  "text": ablauf.TEXTE[ablauf.jetzt()]}))
+        await ws.send(json.dumps({"typ": "status", "text": ablauf.TEXTE[ablauf.jetzt()]}))
         await ws.send(json.dumps({"typ": "mikro", "name": _mikro_jetzt}))
         async for nachricht in ws:
             try:
@@ -935,9 +930,9 @@ async def _verbindung(ws) -> None:
 
 async def _kein_mikro(grund: str) -> None:
     """Zeigt im Fenster und im Tray, dass kein Mikro da ist."""
-    if _zustand_jetzt != "kein_mikro":
+    if ablauf.jetzt() != "kein_mikro":
         print(f"Kein Mikro: {grund}")
-        await _zustand("kein_mikro")
+        await _zustand("kein_mikro", f"kein Mikro ({grund})")
         await ereignis("mikro", f"Kein Mikro ({grund})")
 
 
@@ -958,14 +953,14 @@ async def _mikro_wachen() -> None:
             _mikro_jetzt = name
             tray.mikro(name or "keins")
             await _senden("mikro", name=name)
-            if _zustand_jetzt in ("wartet", "pausiert"):
-                tray.zustand(_zustand_jetzt, ZUSTAENDE[_zustand_jetzt])     # Tray Text mit Mikro auffrischen
+            if ablauf.jetzt() in ("wartet", "pausiert"):
+                tray.zustand(ablauf.jetzt(), ablauf.TEXTE[ablauf.jetzt()])     # Tray Text mit Mikro auffrischen
         if fehler and not _belegt.locked() and not _pausiert:
             await _kein_mikro(fehler)
-        elif not fehler and _zustand_jetzt == "kein_mikro":
+        elif not fehler and ablauf.jetzt() == "kein_mikro":
             print("Mikro wieder da")
             await ereignis("mikro", "Mikro wieder da")
-            await _zustand("wartet")
+            await _zustand("wartet", "Mikro wieder da")
         await asyncio.sleep(config.MIKRO_PRUEFEN_S)
 
 

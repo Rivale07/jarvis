@@ -757,7 +757,7 @@ async def fall_mikro_wechsel_beim_sprechen(f: Fenster):
     ende.set()
     for t in faeden:
         await asyncio.to_thread(t.join)
-    spricht_noch = main._zustand_jetzt == "spricht"
+    spricht_noch = main.ablauf.jetzt() == "spricht"
     main.ausloesen("Taste")                    # Rom Antwort beenden
     await _bis_wartet(f, m, 30)
     d = await _frage_per_taste(f, "frankreich")
@@ -784,7 +784,7 @@ async def _mikro_weg_und_zurueck(f: Fenster, satz: str, erwartet: str) -> tuple[
     # Wie bei Oliver: ab und an, und sobald das Mikro wieder hoert, unterbrechen. Was in der
     # Luecke gesagt wird, ist auch in echt verloren. Das Mikro muss vor dem Ende der Antwort zurueck sein.
     wechsel_s = await asyncio.to_thread(nachstellen)
-    if main._zustand_jetzt != "spricht":
+    if main.ablauf.jetzt() != "spricht":
         await _bis_wartet(f, m, 60)
         return False, f"Mikro erst nach {wechsel_s:.1f} s wieder da, die Antwort war da schon fertig"
     await asyncio.sleep(0.3)
@@ -1331,11 +1331,11 @@ async def ablauf(auswahl: list[str]) -> list[tuple[str, bool, str]]:
         ergebnisse.append((titel, ok, text))
         # Vor dem naechsten Fall muss Jarvis wieder warten
         ende = time.perf_counter() + 30
-        while main._zustand_jetzt != "wartet" and time.perf_counter() < ende:
+        while main.ablauf.jetzt() != "wartet" and time.perf_counter() < ende:
             await asyncio.sleep(0.2)
-        if main._zustand_jetzt != "wartet":
-            print(f"    (Jarvis haengt in Zustand {main._zustand_jetzt})")
-            ergebnisse.append((f"{titel}: zurueck ins Warten", False, f"haengt in {main._zustand_jetzt}"))
+        if main.ablauf.jetzt() != "wartet":
+            print(f"    (Jarvis haengt in Zustand {main.ablauf.jetzt()})")
+            ergebnisse.append((f"{titel}: zurueck ins Warten", False, f"haengt in {main.ablauf.jetzt()}"))
         await asyncio.sleep(1)
     leser.cancel()
     jarvis.cancel()

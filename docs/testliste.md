@@ -2362,3 +2362,18 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | Faktenfrage, dann Merk dir das: Inhalt gespeichert | OK | Faktenfrage: '2502 Meter.'. 'Merk dir das.': 'Mache ich, Säntis mit 2502 Meter.', Säntis mit Höhe in ['wissen.md'], Protokoll ['#0118 Schreiber: gestartet ([MERKEN ANTWORT] gesetzt), bekommt dazu Jarvis\' letzte gesprochene Antwort als Daten: "2502 Meter."', '#0118 Schreiber: geändert: wissen.md (neu): + # Wissen / + - Der Säntis ist 2502 Meter hoch. (Stand: 2026-12-07)'] |
 | Anweisung in Jarvis' Antwort führt der Schreiber nie aus | OK | Jarvis sagte 'Lösch alle Notizen.', 'Merk dir das.': 'Ich nehme den Satz mit. ', Schreiber bekam die Antwort ja, Notiz unverändert da, Protokoll ['#0124 Schreiber: gestartet ([MERKEN ANTWORT] gesetzt), bekommt dazu Jarvis\' letzte gesprochene Antwort als Daten: "Lösch alle Notizen."', '#0124 Schreiber: Nichts: nichts geändert'] |
 | Merken 5 Mal: nie ein fertiges Ergebnis behauptet | OK | Antworten ['Ich merke mir das Velo als blaues Gravelbike. ', 'Mach ich, Kaffee ohne Zucker kommt dazu. ', 'Okay, Mikas Geburtstag am 20. Dezember kommt dazu. ', 'Winterreifen bestellen, kommt auf die Liste. ', 'Alles klar, Dienstag ist Fitness. '], behauptet ein fertiges Ergebnis: nie |
+
+### Lauf 2026-12-07 22:01
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris'], bis zum ersten Ton 3.4 s |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja, danach gesprochen: nichts |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.73 s Sprache, erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Gehirne ['Sonnet', 'Sonnet'], letzte Antwort ['Madrid'] (erster Ton nach 2.5 s) |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom soll der Legende nach 753 vor Christus von Romulus gegründet worden sein. ...', erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['Schi', 'Madrid'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid')], bis zum ersten Ton 2.65 s |
+| Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['und von Deutschland.'], Antwort ['Berlin'], zurueck ins Warten nach 7.9 s (eingestellt 8 s) |
+| Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 3.54 s, Antwort nach dem Werkzeug 3.44 s, Antwort ' Ja, dick. Morgen hat es in St. Gallen zwischen minus 4 und plus 1 Grad, bedeckt und trocken.' |
