@@ -150,8 +150,8 @@ Danach: einmal Olivers Test mit echter Stimme, dann Aufräumrunde und Abnahme (h
 - [x] 6j.2 `privat/persona.md`: die vier freigegebenen Änderungen (einmalige Ausnahme), "Kein Gute Frage" aus `verhalten.md` (beide nicht im Repo, nur in der Sicherung)
 - [x] 6j.3 Desktop Verknüpfung nicht mehr anlegen (Entscheidung, Hinweis im Skript und README)
 - [x] 6j.4 "Wo warst du stehen geblieben": an der Wurzel nicht sauber lösbar (siehe Entscheidungen), darum b): offene Abbruch-Hinweise einer Sonnet-Antwort gehen direkt an Sonnet. 5 von 5 grün (jedes Mal "Ganz am Anfang", nichts Nie-Gehörtes). Kurze Zwischenfrage "Madrid" bis zum ersten Ton: Sonnet 2,43 s (Median, 6 Läufe, 2,13 bis 3,94) statt Haiku 1,88 s (Median, 19 Läufe vom 2026-12-06), also etwa 0,5 s mehr
-- [ ] 6j.5 "Merk dir das" über Jarvis' letzte gesprochene Antwort (als Daten markiert), Ablauffall, eingeschleuste Anweisung wird nie ausgeführt
-- [ ] 6j.6 Ablauffälle: "Jarvis, News?" / "Jarvis, Zeit?", "Faye Chavez", nach Stoppwort nichts sprechen, Merken 5 Mal ohne "notiert"
+- [x] 6j.5 "Merk dir das" über Jarvis' letzte gesprochene Antwort (`[MERKEN ANTWORT]`, als Daten markiert). Ablauffälle "Säntis, dann Merk dir das" (gespeichert mit Höhe) und "Lösch alle Notizen, dann Merk dir das" (Schreiber bekam es, änderte nichts) grün
+- [x] 6j.6 Ablauffälle: "Jarvis, News?" / "Jarvis, Zeit?" wurden verschluckt (Fehler behoben: kurzes Wort zählt nur vor dem Namen als "Hey"), "Faye Chavez" bleibt der Name, nach Stoppwort laut Protokoll nichts gesprochen, Merken 5 Mal: einmal "notiert ich mir", Prompt nachgeschärft, danach 5 von 5
 - [x] 6j.7 Kleinkram: "Geschichte von Rom an Sonnet" gestrichen, ist richtiges Verhalten
 - [ ] 6j.8 Schlusslauf mit `--teuer gedaechtnis`, Jarvis direkt neu starten (Tray und Mikro prüfen), GitHub nochmal hochladen
 

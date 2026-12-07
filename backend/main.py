@@ -198,9 +198,13 @@ def _nur_name(roh: str, nach_unterbrechung: bool, letztes_wort: float | None, da
     if namen:
         # Rufen zaehlt nicht als Inhalt ("Charvis, hallo? Charvis?" kam so vor)
         rest = [w for w in woerter if w not in namen and w not in _RUFEN]
-        # Ein kurzes Wort daneben ist meist ein verhoertes "Hey" ("Fai", "Vai", "Bye", 6i: "Faye").
-        # "Danke, Jarvis" (5 Buchstaben) bleibt ein echter Satz.
-        return not rest or (len(rest) == 1 and len(rest[0]) <= 4)
+        # Ein kurzes Wort davor ist meist ein verhoertes "Hey" ("Fai", "Vai", "Bye", 6i: "Faye").
+        # "Danke, Jarvis" (5 Buchstaben) bleibt ein echter Satz. 6j: Nur VOR dem Namen, denn danach ist es
+        # die Frage ("Jarvis, News?", "Jarvis, Zeit?" wurden sonst als blosses "Hey Jarvis" verschluckt).
+        if not rest:
+            return True
+        vor_dem_namen = woerter.index(rest[0]) < woerter.index(namen[0])
+        return len(rest) == 1 and len(rest[0]) <= 4 and vor_dem_namen
     if (letztes_wort is not None and letztes_wort - 0.3 <= _wakeword_zeit <= letztes_wort + 1.5
             and dauer_s <= 1.5 and len(woerter) <= 3):
         return True
