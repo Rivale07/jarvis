@@ -165,7 +165,7 @@ Selbständig, ohne Stopp bis zum Schluss. Keine neuen Funktionen, das Verhalten 
 - [x] 6k.3 Die Schalter `abbruch`, `stoppwort`, `durch_reden` einer Antwort sind ein Objekt `ablauf.Abbruch` mit Grund (Auslöser, Reden, Stoppwort), der erste Grund steht im Protokoll. `ruhe` und `merken` bleiben getrennt (Zeichen von Claude, kein Abbruch). Schneller Test 8 von 8
 - [x] 6k.4 `main.py` aufteilen
 - [x] 6k.5 Toter Code und unbenutzte Einstellungen weg: `MODELL_SCHNELL`, `MODELL_STARK`, `Wahl.art`, die Teile von `waehlen` und `_hinweis_text`, die nichts mehr entschieden, `gedaechtnis.letztes_ergebnis()`, veraltete Verweise auf `main.py`. Ablauftest "abgabe" setzt offene Hinweise zurück (war rot, wenn vorher eine Sonnet-Antwort abgebrochen wurde, dann antwortet Sonnet richtigerweise direkt)
-- [ ] 6k.6 `docs/aufbau.md`
+- [x] 6k.6 `docs/aufbau.md`: Dateien, Fäden, Zustände, erlaubte Wechsel, Ablauf eines Gesprächs, Ausgänge, Abbruch
 - [ ] 6k.7 Schlusslauf mit `--teuer gedaechtnis`, Vergleich, GitHub, Neustart, Testliste "Abnahme"
 
 - [x] **7. Aussprache: Wörterbuch mit Umschreibung oder Lautschrift, Thorsten bleibt**
