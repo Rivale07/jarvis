@@ -99,7 +99,7 @@ def erlaubt(alt: str, neu: str) -> bool:
 def wechseln(neu: str, grund: str, text: str | None = None, nur_aus: set[str] | None = None) -> str | None:
     """Wechselt den Zustand sofort. grund: kurz, fuers Protokoll ("Oliver redet", "Antwort fertig").
     text ersetzt den Standardtext der Statuszeile. Gibt den Text zurueck. Tray und Fenster
-    bekommen den Wechsel von main.py (das Tray nur aus dem Hauptfaden).
+    bekommen den Wechsel von fenster.py (das Tray nur aus dem Hauptfaden).
 
     nur_aus: Nur wechseln, wenn Jarvis gerade in einem dieser Zustaende ist. Pruefen und Wechseln
     geschehen in einem Schritt. Damit kann ein spaetes Ereignis aus einem anderen Faden (erster Ton,

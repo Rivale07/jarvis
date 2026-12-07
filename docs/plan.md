@@ -45,7 +45,6 @@ Grundsätze (ab 2026-12-02):
 Wird alle zwei, drei Schritte in einer Runde erledigt.
 - [ ] Gefunden in 6k: Haiku schrieb bei der Wetterfrage einmal einen Text in eckigen Klammern mit ("[Wetter-Werkzeug wird direkt aufgerufen, ohne Ansage] Ja, unbedingt. ..."), Jarvis hätte das vorgelesen. Der Test war trotzdem grün. Beobachten, ob es im Alltag vorkommt
 - [ ] Gefunden in 6k: `scripts/vorlesen_probe.py` ruft `main._starten()` auf, das es schon vor 6k nicht mehr gab. Das Skript läuft nicht. Löschen oder neu machen, wenn Oliver es noch braucht
-- [ ] Beobachten (6k): Die Abgabe ("Warum ist der Himmel blau, denk gründlich") gab Haiku einmal nicht ab und antwortete selbst, danach 2 von 2 richtig
 
 Erledigt in 6j: nach einem Stoppwort sagt Jarvis nichts mehr (Testfall prüft es), "Wo warst du stehen geblieben" beantwortet Sonnet direkt (5 von 5), "Notiert" beim Merken (Prompt nachgeschärft, 5 von 5).
 Erledigt in 6i: "Wo warst du stehen geblieben" geht an Sonnet (3 von 3 richtig), `privat\memory` gelöscht.
@@ -165,7 +164,7 @@ Selbständig, ohne Stopp bis zum Schluss. Keine neuen Funktionen, das Verhalten 
 - [x] 6k.2 Zentraler Ablauf `backend/ablauf.py`: ein Zustand mit festen Übergängen, jeder Wechsel mit Grund im Protokoll. Wechsel aus anderen Fäden geschehen sofort und nur aus passenden Zuständen (`nur_aus`), `_hoert` und `_zustand_jetzt` sind weg. Schneller Test 8 von 8, 63 Wechsel, kein unerlaubter
 - [x] 6k.3 Die Schalter `abbruch`, `stoppwort`, `durch_reden` einer Antwort sind ein Objekt `ablauf.Abbruch` mit Grund (Auslöser, Reden, Stoppwort), der erste Grund steht im Protokoll. `ruhe` und `merken` bleiben getrennt (Zeichen von Claude, kein Abbruch). Schneller Test 8 von 8
 - [x] 6k.4 `main.py` aufteilen
-- [ ] 6k.5 Toter Code und unbenutzte Einstellungen weg
+- [x] 6k.5 Toter Code und unbenutzte Einstellungen weg: `MODELL_SCHNELL`, `MODELL_STARK`, `Wahl.art`, die Teile von `waehlen` und `_hinweis_text`, die nichts mehr entschieden, `gedaechtnis.letztes_ergebnis()`, veraltete Verweise auf `main.py`. Ablauftest "abgabe" setzt offene Hinweise zurück (war rot, wenn vorher eine Sonnet-Antwort abgebrochen wurde, dann antwortet Sonnet richtigerweise direkt)
 - [ ] 6k.6 `docs/aufbau.md`
 - [ ] 6k.7 Schlusslauf mit `--teuer gedaechtnis`, Vergleich, GitHub, Neustart, Testliste "Abnahme"
 

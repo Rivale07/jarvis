@@ -107,7 +107,7 @@ def namen() -> list[str]:
 
 def bei_meldung(aufruf) -> None:
     """aufruf(art, text, nr) bekommt Rueckfragen und Fehler des Schreibers. Jarvis sagt sie von sich
-    aus, sobald er gerade nicht spricht (main.py). Hat es geklappt, gibt es keine Meldung."""
+    aus, sobald er gerade nicht spricht (gespraech.py). Hat es geklappt, gibt es keine Meldung."""
     global _bei_meldung
     _bei_meldung = aufruf
 
@@ -150,11 +150,6 @@ def warten(sekunden: float = 180) -> bool:
             return True
         time.sleep(0.2)
     return False
-
-
-def letztes_ergebnis() -> dict | None:
-    """Das letzte Ergebnis des Schreibers: art ("geändert", "nichts", "rückfrage", "fehler"), text, zeit, nr."""
-    return _ergebnis
 
 
 def _schreiber() -> None:

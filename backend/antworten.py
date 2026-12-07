@@ -79,8 +79,7 @@ def _zeiten_speichern(art: str, wahl: Wahl, text: str, abschnitte: dict) -> None
 
 
 
-def _hinweis_text(frage: str, gesprochen: list[str], angefangen: str | None, ungehoert: str,
-                  gehirn: str = "") -> str:
+def _hinweis_text(frage: str, gesprochen: list[str], angefangen: str | None, ungehoert: str) -> str:
     """Hintergrund fuer Claude: was von einer abgebrochenen Antwort gehoert wurde und was nicht.
 
     Claude hat die Antwort oft schon viel weiter geschrieben, als vorgelesen wurde, und
@@ -90,7 +89,7 @@ def _hinweis_text(frage: str, gesprochen: list[str], angefangen: str | None, ung
     Bewusst als Hintergrund formuliert, nicht als Auftrag: Ein Hinweis, der wie eine Aufgabe
     klingt, fuehrte zu "Wo ich stehen geblieben bin: ..." und Angeboten weiterzumachen.
     """
-    # gehirn: seit 6j steht hier nichts mehr zur Abgabe. Solange ein Hinweis zu einer Sonnet-Antwort
+    # Seit 6j steht hier nichts mehr zur Abgabe. Solange ein Hinweis zu einer Sonnet-Antwort
     # offen ist, antwortet Sonnet direkt (brain/wahl.py), Haiku sieht ihn nie.
     teile = [f'[Hintergrund zu deiner Antwort auf "{frage}": Sie wurde beim Vorlesen abgebrochen.']
     if gesprochen:
@@ -144,11 +143,11 @@ def _unterbrochen_merken(vorleser: Vorleser, frage: str, ungehoert: str, wahl: W
 
     Der Hinweis geht bei UNTERBRECHEN_HINWEIS_FRAGEN Fragen mit: Test 2026-11-23 zeigte,
     dass Claude ihn eine Frage spaeter schon nicht mehr beachtet. Ob Oliver "weiter" meint,
-    erkennt Haiku selbst (6h, vorher Muster). Der Hinweis sagt dazu, welches Gehirn
-    unterbrochen wurde, dann gibt Haiku eine Fortsetzung von Sonnet an Sonnet ab.
+    erkennt Claude selbst (6h, vorher Muster). Das Gehirn wird mitgemerkt: Ist eine Antwort von
+    Sonnet offen, antwortet Sonnet direkt (sonnet_offen, 6j).
     """
     global _hinweise
-    hinweis = {"text": _hinweis_text(frage, vorleser.gesprochen, vorleser.angefangen, ungehoert, wahl.gehirn),
+    hinweis = {"text": _hinweis_text(frage, vorleser.gesprochen, vorleser.angefangen, ungehoert),
                "rest": config.UNTERBRECHEN_HINWEIS_FRAGEN, "gehirn": wahl.gehirn}
     _hinweise = (_hinweise + [hinweis])[-_HINWEISE_MAX:]
 

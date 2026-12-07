@@ -2416,3 +2416,22 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 |---|---|---|
 | Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 2.05 s, erster Ton nach 3.65 s, Antwort 'Das Sonnenlicht enthält alle Farben. Beim Weg durch die Atmosphäre trifft es auf Luftmoleküle. Diese streuen kurzwelliges Licht, also Blau, viel stärker als lan' |
 | Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.32 s, erster Ton nach 2.69 s, Antwort 'Das Sonnenlicht enthält alle Farben. Auf dem Weg durch die Atmosphäre trifft es auf Luftmoleküle. Die streuen kurzwelliges Licht, also Blau, viel stärker als la' |
+
+### Lauf 2026-12-07 22:23
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris'], bis zum ersten Ton 1.73 s |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Programm zum anderen kommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Sonnet'], Madrid ja (erster Ton nach 2.21 s), 'Wo warst du' beantwortet von ['Sonnet'] (erster Ton nach 2.84 s), 'Wo warst du stehen geblieben': 'Ich hatte gerade erst angefangen. Gesagt habe ich nur, dass TCP Daten zuverlässig und in der richtigen Reihenfolge zwischen zwei Programmen übertragen soll.', Begriffe aus dem nicht gehörten Teil: [] (o ... |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | **FEHLER** | abgegeben NEIN nach None s, erster Ton nach 4.16 s, Antwort 'Das Sonnenlicht enthält alle Farben. Die Luft streut kurzwelliges Licht viel stärker als langwelliges. Blau hat eine kurze Welle, Rot eine lange. Darum wird das' |
+
+### Lauf 2026-12-07 22:26
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zwischen zwei Rechnern zuverlässig und in der richtigen Reihenfolge ankommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Fai Chavez', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Sonnet'], Madrid ja (erster Ton nach 1.93 s), 'Wo warst du' beantwortet von ['Sonnet'] (erster Ton nach 2.77 s), 'Wo warst du stehen geblieben': 'Ich hatte nur gesagt, wofür TCP gut ist. Es sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge beim anderen Rechner ankommen. Mehr kam noch nicht.', Begriffe aus dem nicht gehörten Teil: [] ( ... |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.54 s, erster Ton nach 2.93 s, Antwort 'Sonnenlicht besteht aus allen Farben. Auf dem Weg durch die Atmosphäre trifft es auf Luftmoleküle. Diese streuen das Licht in alle Richtungen. Das nennt man Ray' |

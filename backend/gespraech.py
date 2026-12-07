@@ -8,7 +8,7 @@ import time
 
 from backend import ablauf, antworten, audio, config, fenster, hoeren, protokoll, stt, tray
 from backend.antworten import abschnitt
-from backend.brain.wahl import Wahl, waehlen
+from backend.brain.wahl import waehlen
 from backend.fenster import aufgabe, ereignis, senden, zustand
 from backend.hoeren import ist_stoppwort
 
@@ -24,8 +24,6 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
     """
     async with _belegt:
         pcm, marken, folge, nach_unterbrechung = None, {}, False, False
-        als_folge = False          # die aktuelle Frage kam im Folgefragen Fenster
-        letzte_wahl: Wahl | None = None
         fortsetzung_von: str | None = None    # erster Teil einer Frage, an der Oliver weitergeredet hat
         if text is not None and not meldung:
             protokoll.neue_frage()
@@ -90,7 +88,7 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                                           f'{"nach Unterbrechen, " if nach_unterbrechung else ""}{dauer_s:.1f} s'
                                           f'{werte}): "{roh}"')
                     nach_unterbrechung = False
-                    als_folge, pcm, folge = folge, None, False
+                    pcm, folge = None, False
                     if fortsetzung_von:
                         # 6h: Oliver hat beim Nachdenken weitergeredet. Beide Teile sind eine Frage.
                         # Im Fenster steht sie als ein Eintrag mit dem ganzen Text (6i).
@@ -122,14 +120,12 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                     return
 
                 # Offener Hinweis zu einer abgebrochenen Sonnet-Antwort: dann antwortet Sonnet direkt (6j)
-                wahl = waehlen(text, letzte_wahl, als_folge,
-                               unterbrochen=Wahl("stark", "unterbrochen") if antworten.sonnet_offen() else None)
+                wahl = waehlen(antworten.sonnet_offen())
                 await ereignis("gehirn", f"{wahl.modell.capitalize()} antwortet ({wahl.grund})")
                 ausgang = await antworten.beantworten(text, marken, wahl, eigene_worte=not meldung)
                 meldung = False
                 if isinstance(ausgang, tuple) and ausgang[0] == "fortsetzung":
                     fortsetzung_von = text     # noch nicht ins Gedaechtnis, erst die ganze Frage
-                letzte_wahl, als_folge = wahl, False
                 text = None
                 protokoll.eintrag("Code", f"Ausgang: {ausgang[0] if isinstance(ausgang, tuple) else ausgang}")
                 if not (isinstance(ausgang, tuple) and ausgang[0] == "fortsetzung"):

@@ -100,8 +100,6 @@ AUSSPRACHE_DATEI = _Path(__file__).resolve().parent.parent / "data" / "aussprach
 # Hintergrund) kommt spaeter als weiterer Eintrag dazu, plus eigene Regeln in brain/wahl.py.
 GEHIRNE = {"schnell": "haiku", "stark": "sonnet"}
 GEHIRN_STANDARD = "schnell"      # antwortet immer zuerst und darf abgeben
-MODELL_SCHNELL = GEHIRNE["schnell"]
-MODELL_STARK = GEHIRNE["stark"]
 GEHIRN_MODELL = GEHIRNE[GEHIRN_STANDARD]   # Standardgehirn, mit ihm startet der Claude Prozess
 # Aufwaermen beim Start: Runden pro Modell. Sonnet nur einmal, wegen dem Limit.
 AUFWAERM_RUNDEN = {"haiku": 2, "sonnet": 1}

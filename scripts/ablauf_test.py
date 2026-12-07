@@ -884,7 +884,10 @@ async def fall_suche_news(f: Fenster):
 
 async def fall_abgabe(f: Fenster):
     """Eine Denkfrage: Haiku gibt selbst an Sonnet ab, bevor er etwas sagt. Zu hoeren ist nur Sonnet."""
-    from backend import main
+    from backend import antworten, main
+    # 6k: Ist von einem frueheren Fall noch eine abgebrochene Sonnet-Antwort offen, antwortet Sonnet
+    # richtigerweise direkt (6j), Haiku gibt dann nichts ab. Der Fall prueft nur die Abgabe selbst.
+    antworten._hinweise = []
     m = f.marke()
     main.ausloesen("Taste")
     if not await f.zustand(m, "hoert", 3):

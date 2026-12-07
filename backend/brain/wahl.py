@@ -4,7 +4,7 @@ Seit 6h (2026-12-03, Grundsatz "Bedeutung erkennt die KI") gibt es hier keine St
 Immer antwortet zuerst das schnelle Gehirn (Haiku) und entscheidet selbst. Ist die Frage zu gross,
 wuenscht Oliver ausdruecklich das starke Gehirn ("denk gruendlich", "frag Sonnet") oder soll eine
 abgebrochene Antwort von Sonnet weitergehen ("mach weiter"), schreibt Haiku nur
-config.ABGABE_ZEICHEN, und main.py fragt Sonnet. Wie das gemeint ist, steht im Systemprompt.
+config.ABGABE_ZEICHEN, und antworten.py fragt Sonnet. Wie das gemeint ist, steht im Systemprompt.
 
 Die Wahl liefert den Namen des Gehirns aus config.GEHIRNE, nicht das Modell direkt. So kommt ein
 drittes Gehirn spaeter mit einem Eintrag dazu.
@@ -22,7 +22,6 @@ OFFEN_GRUND = "abgebrochene Sonnet-Antwort offen"
 class Wahl:
     gehirn: str                  # Name aus config.GEHIRNE, z. B. "schnell"
     grund: str                   # kurz, fuer Anzeige und Protokoll
-    art: str = "sofort"          # "sofort" (jetzt antworten und vorlesen), spaeter auch "hintergrund"
     darf_abgeben: bool = False   # das schnelle Gehirn darf an das starke abgeben
 
     @property
@@ -30,15 +29,14 @@ class Wahl:
         return config.GEHIRNE[self.gehirn]
 
 
-def waehlen(text: str, vorher: Wahl | None = None, folgefrage: bool = False,
-            unterbrochen: Wahl | None = None) -> Wahl:
+def waehlen(sonnet_offen: bool = False) -> Wahl:
     """Waehlt das Gehirn, das zuerst gefragt wird: das Standardgehirn, das abgeben darf.
 
-    Ausnahme (6j, ein Zustand, keine Stichwortregel): unterbrochen ist das Gehirn einer abgebrochenen
-    Antwort, deren Hinweis noch offen ist. War das das starke Gehirn, antwortet es direkt. Grund:
+    Ausnahme (6j, ein Zustand, keine Stichwortregel): sonnet_offen heisst, eine abgebrochene Antwort
+    des starken Gehirns hat noch einen offenen Hinweis. Dann antwortet das starke Gehirn direkt. Grund:
     Claude hat seine ganze geschriebene Antwort im Verlauf, auch den nie gesprochenen Teil. Haiku nannte
     bei "Wo warst du stehen geblieben?" daraus Dinge, die Oliver nie gehoert hat (wenn er nicht abgab).
-    text, vorher und folgefrage entscheiden nichts mehr."""
-    if unterbrochen is not None and unterbrochen.gehirn == "stark":
+    Text, vorige Wahl und Folgefrage entschieden seit 6h nichts mehr und fielen in 6k weg."""
+    if sonnet_offen:
         return Wahl("stark", OFFEN_GRUND)
     return Wahl(config.GEHIRN_STANDARD, "Standard", darf_abgeben=config.GEHIRN_STANDARD != "stark")
