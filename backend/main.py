@@ -37,6 +37,7 @@ _unterbrechen = None         # waehrend einer Antwort: stoppt Claude und Stimme
 # (Fehler 2026-11-30: der Hinweis zu TCP ging so verloren). Je Eintrag: text, rest (Fragen)
 _hinweise: list[dict] = []
 _HINWEISE_MAX = 2
+_letzte_antwort = ""         # die letzte Antwort, die Jarvis wirklich gesprochen hat (ganze Saetze, 6j)
 _fenster = []                # offene Fenster
 _aufgaben = set()            # laufende Aufgaben festhalten, sonst raeumt Python sie weg
 _zustand_jetzt = "wartet"
@@ -300,17 +301,25 @@ def _hinweis_text(frage: str, gesprochen: list[str], angefangen: str | None, ung
     return " ".join(teile)
 
 
-def merken_raus(text: str, gesehen: threading.Event) -> tuple[str, str]:
-    """Nimmt das unsichtbare Zeichen [MERKEN] aus dem Text (es wird nie gesprochen, nie angezeigt)
-    und setzt gesehen. Gibt (sauberer Text, angefangenes Zeichen am Ende) zurueck: "[MER" am Ende
-    bleibt zurueck, bis das naechste Stueck zeigt, ob es das Zeichen wird."""
-    merk = config.MERKEN_ZEICHEN
-    while merk in text.upper():
-        i = text.upper().index(merk)
-        text = text[:i] + text[i + len(merk):]
+_MERKEN_MUSTER = re.compile("|".join(re.escape(z) for z in (config.MERKEN_ANTWORT_ZEICHEN, config.MERKEN_ZEICHEN)),
+                            re.IGNORECASE)
+
+
+def merken_raus(text: str, gesehen: threading.Event,
+                bezug: threading.Event | None = None) -> tuple[str, str]:
+    """Nimmt die unsichtbaren Zeichen [MERKEN] und [MERKEN ANTWORT] aus dem Text (nie gesprochen, nie
+    angezeigt) und setzt gesehen, bei [MERKEN ANTWORT] zusaetzlich bezug (6j: Oliver meint, was Jarvis
+    gerade gesagt hat). Gibt (sauberer Text, angefangenes Zeichen am Ende) zurueck: "[MER" am Ende
+    bleibt zurueck, bis das naechste Stueck zeigt, ob es ein Zeichen wird."""
+    def weg(treffer: re.Match) -> str:
         gesehen.set()
+        if bezug is not None and treffer.group(0).upper() == config.MERKEN_ANTWORT_ZEICHEN:
+            bezug.set()
+        return ""
+    text = _MERKEN_MUSTER.sub(weg, text)
     i = text.rfind("[")
-    if i >= 0 and merk.startswith(text[i:].upper()):
+    if i >= 0 and any(z.startswith(text[i:].upper())
+                      for z in (config.MERKEN_ZEICHEN, config.MERKEN_ANTWORT_ZEICHEN)):
         return text[:i], text[i:]
     return text, ""
 
@@ -366,7 +375,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
       "fehler"
     """
     global _hinweise, _unterbrechen, _hoert
-    global _werkzeug_ziel
+    global _werkzeug_ziel, _letzte_antwort
     loop = asyncio.get_running_loop()
     stuecke: asyncio.Queue = asyncio.Queue()
     sucht = threading.Event()        # Claude sucht gerade im Netz, seither kam kein Text
@@ -382,6 +391,8 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
     abbruch = threading.Event()
     ruhe = threading.Event()         # Claude hat [RUHE] geschrieben
     merken = threading.Event()       # Claude hat [MERKEN] gesetzt: der Schreiber soll laufen
+    bezug = threading.Event()        # [MERKEN ANTWORT]: Oliver meint, was Jarvis gerade gesagt hat (6j)
+    vorige = _letzte_antwort         # was Jarvis vor dieser Frage zuletzt wirklich gesprochen hat
     mit = list(_hinweise)
     # Hinweise gehen unsichtbar mit, das Fenster zeigt nur die Frage
     # Die Gedaechtnis Uebersicht geht bei jeder Frage mit, damit Claude weiss, wann er nachschauen soll
@@ -536,7 +547,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
                 if offen:
                     # Anfang zurueckhalten, bis klar ist, ob er ein Zeichen ist
                     roh += stueck
-                    sauber, angefangen = merken_raus(roh, merken)
+                    sauber, angefangen = merken_raus(roh, merken, bezug)
                     kopf = sauber.lstrip()
                     treffer = next((art for z, art in zeichen.items()
                                     if kopf.upper().startswith(z) or kopf.upper().startswith(z.strip("[]"))), None)
@@ -548,11 +559,11 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
                     offen = False
                     weiter(sauber)
                     continue
-                sauber, angefangen = merken_raus(angefangen + stueck, merken)
+                sauber, angefangen = merken_raus(angefangen + stueck, merken, bezug)
                 weiter(sauber)
         if not ergebnis:
             if offen:
-                sauber, angefangen = merken_raus(roh, merken)
+                sauber, angefangen = merken_raus(roh, merken, bezug)
                 weiter(sauber)
             weiter(angefangen)        # ein angefangenes "[" am Ende war doch kein Zeichen
         if geschrieben:
@@ -631,12 +642,19 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         if not durch_reden.is_set():
             lauschen_ende.set()
         pcm = await lauscher if lauscher else b""
+        # Nur ganz gesprochene Saetze zaehlen als gesagt, fuer "Merk dir das" bei der naechsten Frage (6j)
+        if vorleser.gesprochen:
+            _letzte_antwort = " ".join(vorleser.gesprochen)
+
+    def schreiber_geben() -> None:
+        """Olivers Worte an das Gedaechtnis. Bei [MERKEN ANTWORT] dazu, was Jarvis davor gesagt hat."""
+        if eigene_worte:
+            gedaechtnis.gehoert(text, merken.is_set(), vorige if bezug.is_set() else None)
 
     if ruhe.is_set() and not pcm:
         await _senden("antwort_verwerfen", frage_auch=False)     # keine leere Antwort im Fenster stehen lassen
         await ereignis("ruhe", "Ruhe gewünscht, Jarvis sagt nichts", wer=wahl.modell.capitalize())
-        if eigene_worte:
-            gedaechtnis.gehoert(text, merken.is_set())
+        schreiber_geben()
         return "still"
     if abbruch.is_set() or pcm:
         gehoert = " ".join(vorleser.gesprochen
@@ -656,16 +674,14 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         if ungehoert:
             protokoll.eintrag("Stimme", f'Nicht gesprochen: "{ungehoert}"', vorleser.nr)
         _unterbrochen_merken(vorleser, text, ungehoert, wahl)
-        if eigene_worte:
-            gedaechtnis.gehoert(text, merken.is_set())
+        schreiber_geben()
         if stoppwort.is_set():
             return "still"
         if pcm:
             return ("reden", pcm, marken_reden)
         await _zustand("unterbrochen")
         return "unterbrochen"
-    if eigene_worte:
-        gedaechtnis.gehoert(text, merken.is_set())
+    schreiber_geben()
     if fehler:
         return "fehler"
 

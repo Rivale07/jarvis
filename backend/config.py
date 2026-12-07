@@ -111,6 +111,9 @@ AUFWAERM_RUNDEN = {"haiku": 2, "sonnet": 1}
 ABGABE_ZEICHEN = "[ABGABE]"                 # Haiku gibt an Sonnet ab
 RUHE_ZEICHEN = "[RUHE]"                     # Oliver will nur Ruhe: Jarvis sagt gar nichts, zurueck ins Warten
 MERKEN_ZEICHEN = "[MERKEN]"                 # etwas soll ins Gedaechtnis: nur dann laeuft der Schreiber (6i)
+# Wie [MERKEN], aber Oliver meint ausdruecklich, was Jarvis gerade gesagt hat ("merk dir das"). Dann bekommt
+# der Schreiber zusaetzlich Jarvis' letzte wirklich gesprochene Antwort, markiert als Daten (6j)
+MERKEN_ANTWORT_ZEICHEN = "[MERKEN ANTWORT]"
 ABGABE_VORSPANN = "[Schnelles Gehirn]"      # steht vor jeder Frage, die Haiku abgeben darf
 ABGABE_NACHRICHT = ("[Übergabe: Das schnelle Gehirn hat dir die letzte Frage des Nutzers abgegeben. "
                     "Beantworte sie jetzt selbst, so gründlich, wie sie es braucht. Erwähne die Übergabe nicht.]")
