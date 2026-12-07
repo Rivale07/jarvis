@@ -149,7 +149,7 @@ Danach: einmal Olivers Test mit echter Stimme, dann Aufräumrunde und Abnahme (h
 - [x] 6j.1 GitHub: "Rivale07/jarvis" gibt es (privat, leer, von Claudes abgebrochenem Befehl um 22:39 angelegt, nichts hochgeladen, keine Verbindung eingerichtet). Nach Vorgabe nichts hochgeladen. **Oliver entscheidet.** Daneben öffentlich "Personal_AI_Asisstant" vom 2026-05-04 (leeres Gerüst, keine Schlüssel)
 - [x] 6j.2 `privat/persona.md`: die vier freigegebenen Änderungen (einmalige Ausnahme), "Kein Gute Frage" aus `verhalten.md` (beide nicht im Repo, nur in der Sicherung)
 - [x] 6j.3 Desktop Verknüpfung nicht mehr anlegen (Entscheidung, Hinweis im Skript und README)
-- [ ] 6j.4 "Wo warst du stehen geblieben": Nicht-Gesprochenes nicht als gesagt im Verlauf (an der Wurzel) oder offene Abbruch-Hinweise gehen direkt an Sonnet. 5 von 5 grün, Zeit messen
+- [x] 6j.4 "Wo warst du stehen geblieben": an der Wurzel nicht sauber lösbar (siehe Entscheidungen), darum b): offene Abbruch-Hinweise einer Sonnet-Antwort gehen direkt an Sonnet. 5 von 5 grün (jedes Mal "Ganz am Anfang", nichts Nie-Gehörtes). Kurze Zwischenfrage "Madrid" bis zum ersten Ton: Sonnet 2,43 s (Median, 6 Läufe, 2,13 bis 3,94) statt Haiku 1,88 s (Median, 19 Läufe vom 2026-12-06), also etwa 0,5 s mehr
 - [ ] 6j.5 "Merk dir das" über Jarvis' letzte gesprochene Antwort (als Daten markiert), Ablauffall, eingeschleuste Anweisung wird nie ausgeführt
 - [ ] 6j.6 Ablauffälle: "Jarvis, News?" / "Jarvis, Zeit?", "Faye Chavez", nach Stoppwort nichts sprechen, Merken 5 Mal ohne "notiert"
 - [x] 6j.7 Kleinkram: "Geschichte von Rom an Sonnet" gestrichen, ist richtiges Verhalten
