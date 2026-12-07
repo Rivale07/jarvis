@@ -388,7 +388,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
     vorleser = Vorleser(bei_erstem_ton=erster_ton)
     sammler = SatzSammler()
     gegeben: list[str] = []          # alle Saetze, die an den Vorleser gingen
-    abbruch = threading.Event()
+    abbruch = ablauf.Abbruch(protokoll.nummer())   # ob und warum die Antwort abgebrochen wurde (6k)
     ruhe = threading.Event()         # Claude hat [RUHE] geschrieben
     merken = threading.Event()       # Claude hat [MERKEN] gesetzt: der Schreiber soll laufen
     bezug = threading.Event()        # [MERKEN ANTWORT]: Oliver meint, was Jarvis gerade gesagt hat (6j)
@@ -404,22 +404,19 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         h["rest"] -= 1
     _hinweise = [h for h in _hinweise if h["rest"] > 0]
 
-    def unterbrechen():
-        abbruch.set()
+    def unterbrechen(grund: str = "ausloeser"):
+        """Antwort abbrechen: Claude stoppt (lesen), die Stimme sofort. grund siehe ablauf.Abbruch."""
+        abbruch.setzen(grund)
         vorleser.abbrechen()
 
     # Unterbrechen durch Reden: hoert waehrend der ganzen Antwort mit
     lauschen_ende = threading.Event()
-    durch_reden = threading.Event()
 
     def reden_beginnt():
-        durch_reden.set()
         # Zuerst der Zustand: ab jetzt nimmt Jarvis auf, ein Ausloeser unterbricht nichts mehr
         _zustand_aus_faden("hoert", "Oliver redet (unterbricht die Antwort)")
-        unterbrechen()
+        unterbrechen("reden")
         _aus_faden(ereignis("unterbrechen", "Unterbrochen durch Reden"))
-
-    stoppwort = threading.Event()
 
     def lauschen() -> bytes:
         """Hoert waehrend der Antwort mit.
@@ -444,12 +441,11 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
                     # Vorher hoerte Jarvis bis zum Ende der Antwort nicht mehr mit (Olivers Test 6e).
                     lauschen_ende.wait(config.MIKRO_NEU_VERSUCH_S)
                     continue
-                if not pcm or durch_reden.is_set():
+                if not pcm or abbruch.wegen("reden"):
                     return pcm
                 kurz = stt.erkennen_mit_hinweis(pcm, config.STOPPWORT_HINWEIS)
                 if ist_stoppwort(kurz):
-                    stoppwort.set()
-                    unterbrechen()
+                    unterbrechen("stoppwort")
                     _aus_faden(ereignis("unterbrechen", f'Stoppwort "{kurz}"'))
                     return b""
                 vorleser.halten.clear()        # nur ein Geraeusch: Jarvis darf jetzt reden
@@ -502,7 +498,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
     def suche_notsatz():
         """Sucht er immer noch und kam seither nichts, sagt er kurz etwas ("Ich schau kurz nach.")."""
         global _such_nr
-        if sucht.is_set() and not abbruch.is_set():
+        if sucht.is_set() and not abbruch.ist():
             _such_nr = (_such_nr + 1) % len(_suchwoerter)
             vorleser.einschub(*_suchwoerter[_such_nr], config.SUCHE_WOERTER[_such_nr])
             marken["suche_notsatz"] = time.perf_counter()
@@ -542,7 +538,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         ergebnis = None
         with closing(antwort):
             for stueck in antwort:
-                if abbruch.is_set():
+                if abbruch.ist():
                     break             # closing stoppt dabei auch Claude
                 if offen:
                     # Anfang zurueckhalten, bis klar ist, ob er ein Zeichen ist
@@ -571,7 +567,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         if ergebnis:
             protokoll.eintrag(wer, {"abgabe": "[ABGABE] gibt an Sonnet ab",
                                     "ruhe": "[RUHE] Nutzer will nur Ruhe"}[ergebnis])
-        if abbruch.is_set():
+        if abbruch.ist():
             protokoll.eintrag(wer, "Antwort abgebrochen (unterbrochen)")
         return ergebnis
 
@@ -593,12 +589,12 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
             # Zusatz im Vorspann aus 6i ("antworte nur mit [ABGABE]") ist darum weg.
             erste = f"{config.ABGABE_VORSPANN}\n{frage}" if wahl.darf_abgeben else frage
             art = lesen(brain.fragen(erste, wahl.modell), wahl.darf_abgeben)
-            if art == "abgabe" and not abbruch.is_set():
+            if art == "abgabe" and not abbruch.ist():
                 abgeben()
                 art = lesen(brain.fragen(config.ABGABE_NACHRICHT, wahl.modell), False)
             if art == "ruhe":
                 ruhe.set()            # Oliver will nur Ruhe: nichts sagen, zurueck ins Warten
-            if not abbruch.is_set():
+            if not abbruch.ist():
                 for satz in sammler.rest():
                     gegeben.append(satz)
                     vorleser.satz(satz)
@@ -641,7 +637,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         _unterbrechen = None
         _werkzeug_ziel = None
         sucht.clear()
-        if not durch_reden.is_set():
+        if not abbruch.wegen("reden"):
             lauschen_ende.set()
         pcm = await lauscher if lauscher else b""
         # Nur ganz gesprochene Saetze zaehlen als gesagt, fuer "Merk dir das" bei der naechsten Frage (6j)
@@ -658,7 +654,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
         await ereignis("ruhe", "Ruhe gewünscht, Jarvis sagt nichts", wer=wahl.modell.capitalize())
         schreiber_geben()
         return "still"
-    if abbruch.is_set() or pcm:
+    if abbruch.ist() or pcm:
         gehoert = " ".join(vorleser.gesprochen
                            + ([vorleser.angefangen + " ..."] if vorleser.angefangen else []))
         marken_reden = {"aufnahme_ende": time.perf_counter(), "letztes_wort": audio.zeit_letztes_wort}
@@ -677,7 +673,7 @@ async def _antworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = T
             protokoll.eintrag("Stimme", f'Nicht gesprochen: "{ungehoert}"', vorleser.nr)
         _unterbrochen_merken(vorleser, text, ungehoert, wahl)
         schreiber_geben()
-        if stoppwort.is_set():
+        if abbruch.wegen("stoppwort"):
             return "still"
         if pcm:
             return ("reden", pcm, marken_reden)

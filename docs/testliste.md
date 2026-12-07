@@ -2377,3 +2377,18 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['und von Deutschland.'], Antwort ['Berlin'], zurueck ins Warten nach 7.9 s (eingestellt 8 s) |
 | Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
 | Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 3.54 s, Antwort nach dem Werkzeug 3.44 s, Antwort ' Ja, dick. Morgen hat es in St. Gallen zwischen minus 4 und plus 1 Grad, bedeckt und trocken.' |
+
+### Lauf 2026-12-07 22:05
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris'], bis zum ersten Ton 1.75 s |
+| Stoppwort Stopp, stopp | OK | "Stopp, stopp." (0.91 s): erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Stopp. Stopp.'], "Okay, still." ja, danach gesprochen: nichts |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.71 s Sprache, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Gehirne ['Sonnet', 'Sonnet'], letzte Antwort ['Madrid'] (erster Ton nach 3.84 s) |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom soll der Sage nach 753 vor Christus von Romulus gegründet worden sein. ...', erkannt ['Erzähl mir ausführlich in zehn Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom'] |
+| Kurzes Geraeusch unterbricht nicht | OK | "Hm" (0.18 s) hat nicht unterbrochen |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | OK | erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Passt schon, lass gut sein.'], still ja, danach gesagt nichts, Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Sonnet antwortet (abgebrochene Sonnet-Antwort offen)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['', 'Madrid'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid')], bis zum ersten Ton 6.89 s |
+| Stoppwort am Anfang einer Sonnet Antwort | OK | "Okay, still." ja, Ereignisse ['Taste: Gespräch beginnt', 'Haiku antwortet (Standard)', 'Haiku gibt an Sonnet ab', 'Unterbrochen durch Reden', 'Weitergeredet, zusammen gefragt: Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert. Sei still.', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |

@@ -51,6 +51,34 @@ _zustand = "wartet"
 _text = TEXTE["wartet"]
 
 
+class Abbruch:
+    """Warum eine laufende Antwort abgebrochen wurde (6k, vorher drei getrennte Schalter abbruch,
+    stoppwort und durch_reden). Gruende: "ausloeser" (Wake Word, Taste, Fenster, Pause), "reden"
+    (Oliver redet lang) und "stoppwort". Mehrere koennen zusammenkommen (Wake Word, dann redet Oliver
+    weiter). Der erste kommt ins Protokoll, alle zaehlen fuer wegen()."""
+
+    def __init__(self, nr: int | None = None):
+        self._sperre = threading.Lock()
+        self._gruende: list[str] = []
+        self._nr = nr
+
+    def setzen(self, grund: str) -> bool:
+        """Merkt den Grund. True, wenn es der erste war (die Antwort war bis jetzt nicht abgebrochen)."""
+        with self._sperre:
+            erster = not self._gruende
+            if grund not in self._gruende:
+                self._gruende.append(grund)
+        if erster:
+            protokoll.eintrag("Ablauf", f"Antwort abgebrochen, Grund: {grund}", self._nr)
+        return erster
+
+    def ist(self) -> bool:
+        return bool(self._gruende)
+
+    def wegen(self, grund: str) -> bool:
+        return grund in self._gruende
+
+
 def jetzt() -> str:
     return _zustand
 
