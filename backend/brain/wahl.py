@@ -40,3 +40,15 @@ def waehlen(sonnet_offen: bool = False) -> Wahl:
     if sonnet_offen:
         return Wahl("stark", OFFEN_GRUND)
     return Wahl(config.GEHIRN_STANDARD, "Standard", darf_abgeben=config.GEHIRN_STANDARD != "stark")
+
+
+VON_HAND_GRUND = "von Hand gewählt"
+
+
+def von_hand(modell: str, sonnet_offen: bool = False) -> Wahl:
+    """9a: Modellwahl in der App, nur fuer Getipptes. "auto" ist die normale Wahl oben. "haiku" antwortet
+    selbst, ohne Abgabe (ohne Vorspann gibt Haiku laut Systemprompt nie ab), "sonnet" und "opus" direkt."""
+    gehirn = config.MODELLWAHL.get(modell)
+    if gehirn is None:
+        return waehlen(sonnet_offen)
+    return Wahl(gehirn, VON_HAND_GRUND)

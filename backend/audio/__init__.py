@@ -159,8 +159,11 @@ class _Verteiler:
         self._test_puffer = np.zeros(0, dtype=np.float32)
         self._test_lock = threading.Lock()
         self.zuletzt: deque = deque(maxlen=12)    # die letzten ca. 1,2 s, fuer den Vorlauf
+        self.pegel = 0.0                          # Effektivwert des letzten Blocks (9a)
 
     def _verteilen(self, block: np.ndarray) -> None:
+        # 9a: Pegel (Effektivwert) des letzten Blocks, fuer das Hologramm beim Zuhoeren. Aendert nichts am Hoeren.
+        self.pegel = float(np.sqrt(np.mean(block * block))) if len(block) else 0.0
         with self.lock:
             self._letzter_block = time.monotonic()
             self.zuletzt.append(block)
@@ -355,6 +358,12 @@ def mikro_name() -> str | None:
     if _verteiler.test:
         return "Testmodus (eingespielte Aufnahmen)"
     return _verteiler.name if _verteiler.laeuft else None
+
+
+def pegel() -> float:
+    """9a, neu dazu: Effektivwert des letzten Blocks vom Mikro (0 bis 1, Sprache am Headset meist 0,01 bis 0,2).
+    Nur zum Anzeigen, aendert nichts am Hoeren."""
+    return _verteiler.pegel if _verteiler.laeuft else 0.0
 
 
 def mikro_pruefen() -> str | None:

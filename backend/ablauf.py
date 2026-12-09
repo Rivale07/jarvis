@@ -54,7 +54,7 @@ _text = TEXTE["wartet"]
 class Abbruch:
     """Warum eine laufende Antwort abgebrochen wurde (6k, vorher drei getrennte Schalter abbruch,
     stoppwort und durch_reden). Gruende: "ausloeser" (Wake Word, Taste, Fenster, Pause), "reden"
-    (Oliver redet lang) und "stoppwort". Mehrere koennen zusammenkommen (Wake Word, dann redet Oliver
+    (Oliver redet lang), "stoppwort" und "stopp" (9a: Esc oder Klick in der App). Mehrere koennen zusammenkommen (Wake Word, dann redet Oliver
     weiter). Der erste kommt ins Protokoll, alle zaehlen fuer wegen()."""
 
     def __init__(self, nr: int | None = None):

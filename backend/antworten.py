@@ -155,13 +155,17 @@ def _unterbrochen_merken(vorleser: Vorleser, frage: str, ungehoert: str, wahl: W
 
 # ---------------------------------------------------------------- Antworten
 
-async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = True):
+async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = True, leise: bool = False):
     """Fragt das gewaehlte Gehirn, zeigt die Antwort Stueck fuer Stueck und liest sie Satz fuer Satz vor.
+
+    leise (9a, "Getippt heisst leise"): nur als Text, ohne Stimme und ohne Mithoeren. Danach kein
+    Folgefragen Fenster (entscheidet gespraech.py).
 
     Gibt zurueck, wie es ausging:
       "fertig"          ganz vorgelesen
       "unterbrochen"    durch Wake Word, Taste oder Fenster unterbrochen
       ("reden", pcm)    durch Reden unterbrochen, pcm ist das Gesagte
+      "still"           Stoppwort, Stopp in der App (Esc, Klick) oder Ruhe gewuenscht
       "fehler"
     """
     global _hinweise, unterbrechen_jetzt
@@ -175,7 +179,11 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
         if not sucht.is_set():
             zustand_aus_faden("spricht", "erster Ton", nur_aus={"denkt"})
 
-    vorleser = Vorleser(bei_erstem_ton=erster_ton)
+    def satz_zeigen(nr: int, satz: str, info: dict, start: float):
+        """9a: Ein Satz ist ab start zu hoeren. Die App zeigt seine Woerter genau zu ihren Zeiten."""
+        aus_faden(senden("satz", nr=nr, text=satz, start=start, **info))
+
+    vorleser = Vorleser(bei_erstem_ton=erster_ton, bei_satz=satz_zeigen, leise=leise)
     sammler = SatzSammler()
     gegeben: list[str] = []          # alle Saetze, die an den Vorleser gingen
     abbruch = ablauf.Abbruch(protokoll.nummer())   # ob und warum die Antwort abgebrochen wurde (6k)
@@ -245,7 +253,7 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
             vorleser.halten.clear()
 
     lauscher = None
-    if config.UNTERBRECHEN_DURCH_REDEN:
+    if config.UNTERBRECHEN_DURCH_REDEN and not leise:     # leise: keine Stimme, die man unterbrechen muesste
         lauscher = asyncio.create_task(asyncio.to_thread(lauschen))
 
     def werkzeug(name: str, eingabe: dict):
@@ -302,6 +310,8 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
                                nur_aus={"sucht"})
         if "claude_erstes" not in marken:
             marken["claude_erstes"] = time.perf_counter()
+            if leise and stueck.strip():
+                zustand_aus_faden("denkt", "Text kommt (leise)", "Schreibt ...", nur_aus={"denkt"})
         for satz in sammler.dazu(stueck):
             gegeben.append(satz)
             vorleser.satz(satz)
@@ -404,7 +414,7 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
                            f"Denkt gründlich ({wahl.modell.capitalize()}) ...")
         else:
             await zustand("denkt", f"Frage an {wahl.modell.capitalize()}")
-        await senden("antwort_start", gehirn=wahl.modell.capitalize(), grund=wahl.grund)
+        await senden("antwort_start", gehirn=wahl.modell.capitalize(), grund=wahl.grund, leise=leise)
         faden = asyncio.create_task(asyncio.to_thread(arbeiten))
         erstes = True
         while True:
@@ -455,15 +465,21 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
             protokoll.eintrag("Code", "Weitergeredet, bevor Jarvis etwas gesagt hat: wird mit dem Rest eine Frage")
             await senden("antwort_verwerfen", frage_auch=True)
             return ("fortsetzung", pcm, marken_reden)
-        await senden("antwort_unterbrochen", text=gehoert)
         # Was Claude geschrieben hat, aber nie zu hoeren war: ab dem ersten nicht gesprochenen Satz
         ab = len(vorleser.gesprochen) + (1 if vorleser.angefangen else 0)
         ungehoert = " ".join(gegeben[ab:] + [sammler.puffer.strip()]).strip()
+        # 9a, fuer die App: genau bis zum letzten gehoerten Wort, der Rest erst auf Klick
+        angefangen = (vorleser.angefangen or "").split()
+        zu_hoeren = angefangen[:vorleser.angefangen_woerter]
+        await senden("antwort_unterbrochen", text=gehoert,
+                     angezeigt=" ".join(vorleser.gesprochen + ([" ".join(zu_hoeren)] if zu_hoeren else [])),
+                     satz_nr=len(vorleser.gesprochen), woerter=len(zu_hoeren),
+                     rest=" ".join(angefangen[len(zu_hoeren):] + ([ungehoert] if ungehoert else [])).strip())
         if ungehoert:
             protokoll.eintrag("Stimme", f'Nicht gesprochen: "{ungehoert}"', vorleser.nr)
         _unterbrochen_merken(vorleser, text, ungehoert, wahl)
         schreiber_geben()
-        if abbruch.wegen("stoppwort"):
+        if abbruch.wegen("stoppwort") or abbruch.wegen("stopp"):
             return "still"
         if pcm:
             return ("reden", pcm, marken_reden)
@@ -484,7 +500,7 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
                   notsatz="suche_notsatz" in marken,
                   nach_werkzeug=abschnitt(marken, start, "nach_werkzeug"),
                   abgabe=abschnitt(marken, start, "abgabe"))
-    art = "gesprochen" if marken.get("letztes_wort") else "getippt"
+    art = "gesprochen" if marken.get("letztes_wort") else ("getippt leise" if leise else "getippt")
     _zeiten_speichern(art + (f" mit {len(suchen)} Suche(n)" if suchen else ""), wahl, text, abschnitte)
     return "fertig"
 

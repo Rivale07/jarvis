@@ -97,13 +97,15 @@ TTS_STIMME =_Path(__file__).resolve().parent.parent / "data" / "models" / "piper
 AUSSPRACHE_DATEI = _Path(__file__).resolve().parent.parent / "data" / "aussprache.txt"
 
 # Gehirn
-# Alle Gehirne mit Namen. Ein drittes (z. B. "gross": "opus" fuer Auftraege im
-# Hintergrund) kommt spaeter als weiterer Eintrag dazu, plus eigene Regeln in brain/wahl.py.
-GEHIRNE = {"schnell": "haiku", "stark": "sonnet"}
+# Alle Gehirne mit Namen. 9a: Opus als drittes, nur wenn Oliver es fuer Getipptes waehlt (gleiche Persona,
+# gleiche Werkzeuge wie Sonnet, gleicher Prozess). Hintergrundauftraege mit Opus kommen erst in Schritt 10.
+GEHIRNE = {"schnell": "haiku", "stark": "sonnet", "gross": "opus"}
 GEHIRN_STANDARD = "schnell"      # antwortet immer zuerst und darf abgeben
 GEHIRN_MODELL = GEHIRNE[GEHIRN_STANDARD]   # Standardgehirn, mit ihm startet der Claude Prozess
-# Aufwaermen beim Start: Runden pro Modell. Sonnet nur einmal, wegen dem Limit.
-AUFWAERM_RUNDEN = {"haiku": 2, "sonnet": 1}
+# Aufwaermen beim Start: Runden pro Modell. Sonnet nur einmal, Opus nie (Limit).
+AUFWAERM_RUNDEN = {"haiku": 2, "sonnet": 1, "opus": 0}
+# Modellwahl in der App fuer Getipptes: Name dort -> Gehirn hier. "auto" ist die normale Wahl (wahl.py)
+MODELLWAHL = {"haiku": "schnell", "sonnet": "stark", "opus": "gross"}
 
 # Wahl des Gehirns (brain/wahl.py): seit 6h ohne Stichwortregeln. Haiku antwortet zuerst und entscheidet
 # selbst (Systemprompt, persona.py). Der Code erkennt nur die Zeichen am Anfang seiner Antwort.
@@ -155,3 +157,38 @@ TASTE_ZUHOEREN = "ctrl+alt+j"
 # Fenster
 WS_HOST = "127.0.0.1"
 WS_PORT = 8765
+
+# App (Schritt 9): eigener kleiner Prozess mit pywebview (Edge WebView2), siehe backend/app.py
+APP_AN = True                 # Jarvis startet die App mit (der Ablauftest nicht)
+APP_DATEN = _Path(__file__).resolve().parent.parent / "data" / "app_webview"   # Zwischenspeicher von WebView2, auf D
+APP_FENSTER_DATEI = _Path(__file__).resolve().parent.parent / "data" / "app_fenster.json"  # Groesse und Ort der Ansichten
+GPU_PRUEFEN_S = 5             # so oft wird in Ruhe geschaut, ob die Grafikkarte beschaeftigt ist (Spiel)
+GPU_BESCHAEFTIGT_AB = 30      # Prozent, gleiche Grenze wie STT_WACH_NUR_UNTER_LAST: dann schlaeft das Hologramm
+PEGEL_ALLE_S = 0.08           # so oft geht der Mikro Pegel beim Zuhoeren an die App
+
+# Einstellungen aus der App (backend/einstellungen.py). Hier nur die Standardwerte, was Oliver aendert,
+# steht in EINSTELLUNGEN_DATEI (nie im Repository).
+EINSTELLUNGEN_DATEI = _Path(__file__).resolve().parent.parent / "data" / "einstellungen.json"
+EINSTELLUNGEN_STANDARD = {
+    # App
+    "startansicht": "tray",        # "tray" (nur das Symbol), "gross" oder "leiste"
+    "leiste_oben": True,           # kompakte Leiste immer oben
+    "getippt_leise": True,         # getippte Fragen nur als Text, ohne Stimme und ohne Folgefrage
+    "hologramm": True,
+    "fps": 30,                     # Bilder pro Sekunde, wenn etwas passiert
+    "fps_ruhe": 15,                # in Ruhe (wartet, pausiert)
+    "schriftgroesse": 100,         # Prozent
+    "taste_app": "win+shift+j",    # App zeigen und verstecken (geprueft 2026-12-09: frei)
+    "taste_zuhoeren": TASTE_ZUHOEREN,
+    # Jarvis
+    "wakeword": True,
+    "folgefrage_s": FOLGEFRAGE_S,
+    "modell_getippt": "auto",      # auto, haiku, sonnet, opus. Gesprochenes ist immer auto
+    "stimme_tempo": 1.0,
+    "stimme_lautstaerke": 1.0,
+    "autostart": True,
+    "protokoll_tage": PROTOKOLL_TAGE,
+    # Hologramm Vorschlaege fuer Zustaende ohne eigene Form in der Vorlage (Oliver entscheidet beim Test)
+    "hologramm_sucht": "a",
+    "hologramm_pausiert": "a",
+}

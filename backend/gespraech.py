@@ -4,30 +4,38 @@ der Mikro Waechter und Meldungen des Gedaechtnisses, die Jarvis von sich aus sag
 
 import asyncio
 import json
+import threading
 import time
 
-from backend import ablauf, antworten, audio, config, fenster, hoeren, protokoll, stt, tray
+from backend import ablauf, antworten, audio, config, einstellungen, fenster, hoeren, protokoll, stt, tray
 from backend.antworten import abschnitt
-from backend.brain.wahl import waehlen
+from backend.brain.wahl import von_hand, waehlen
 from backend.fenster import aufgabe, ereignis, senden, zustand
 from backend.hoeren import ist_stoppwort
 
 _belegt = asyncio.Lock()     # immer nur ein Gespraech gleichzeitig
-_pausiert = False            # Zuhoeren pausiert (Tray Menue): kein Wake Word, kein Reden, keine Taste
+_pausiert = False            # Zuhoeren pausiert (Tray Menue, "Mikro stumm" in der App): kein Wake Word, kein Reden, keine Taste
+_stopp_aufnahme = threading.Event()   # 9a: Stopp (Esc, Klick) oder Pausieren beendet eine laufende Aufnahme
 
-async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
+async def _gespraech(text: str | None = None, meldung: bool = False, leise: bool = False,
+                     modell: str = "auto") -> None:
     """Ein Gespraech: eine oder mehrere Runden hintereinander.
 
     Ohne text wird zuerst zugehoert, mit text (getippt) direkt gefragt.
     meldung: text ist keine Frage von Oliver, sondern eine Meldung an Claude (z. B. Rueckfrage vom
     Gedaechtnis). Claude sagt sie in eigenen Worten, danach ist das Folgefragen Fenster offen.
+    leise (9a, nur getippt): Antwort nur als Text, keine Stimme, kein Folgefragen Fenster danach.
+    modell (9a, nur getippt): "auto" (normale Wahl), "haiku", "sonnet" oder "opus" (Modellwahl der App).
     """
     async with _belegt:
         pcm, marken, folge, nach_unterbrechung = None, {}, False, False
         fortsetzung_von: str | None = None    # erster Teil einer Frage, an der Oliver weitergeredet hat
-        if text is not None and not meldung:
+        getippt = text is not None and not meldung
+        _stopp_aufnahme.clear()
+        if getippt:
             protokoll.neue_frage()
-            protokoll.eintrag("Code", f"Getippt: {text}")
+            protokoll.eintrag("Code", f"Getippt{' (leise)' if leise else ''}"
+                                      f"{', Modell ' + modell if modell != 'auto' else ''}: {text}")
         try:
             while True:
                 if _pausiert and text is None:     # getippt geht auch pausiert, Zuhoeren nicht
@@ -43,12 +51,19 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                         vorlauf = 0.0 if folge else _vorlauf_holen()
                         mindest = config.FOLGEFRAGE_AB_S if folge else 0.1
                         try:
-                            pcm = await asyncio.to_thread(hoeren.aufnehmen_wach,warten, mindest, None, None, vorlauf)
+                            pcm = await asyncio.to_thread(hoeren.aufnehmen_wach, warten, mindest, _stopp_aufnahme,
+                                                          None, vorlauf)
                         except audio.MikroFehler as fehler:
                             await _kein_mikro(str(fehler))
                             break
                         marken = {"aufnahme_ende": time.perf_counter(),
                                   "letztes_wort": audio.zeit_letztes_wort}
+                        if _stopp_aufnahme.is_set() and not _pausiert:
+                            # 9a: Esc oder Klick in der App, waehrend Jarvis zuhoerte: nichts davon wird eine Frage
+                            protokoll.eintrag("Ohr", "Aufnahme gestoppt (Esc oder Klick in der App), verworfen")
+                            await zustand("wartet", "Stopp in der App", "Okay, still.")
+                            await senden("still")
+                            return
                         if not pcm or _pausiert:
                             protokoll.eintrag("Ohr", "Folgefragen Fenster zu, nichts gesagt" if folge
                                               else "Nichts gehört")
@@ -119,11 +134,22 @@ async def _gespraech(text: str | None = None, meldung: bool = False) -> None:
                     await senden("still")
                     return
 
-                # Offener Hinweis zu einer abgebrochenen Sonnet-Antwort: dann antwortet Sonnet direkt (6j)
-                wahl = waehlen(antworten.sonnet_offen())
+                # Offener Hinweis zu einer abgebrochenen Sonnet-Antwort: dann antwortet Sonnet direkt (6j).
+                # 9a: Getipptes mit einem von Hand gewaehlten Modell geht direkt an dieses.
+                if getippt and modell != "auto":
+                    wahl = von_hand(modell, antworten.sonnet_offen())
+                else:
+                    wahl = waehlen(antworten.sonnet_offen())
                 await ereignis("gehirn", f"{wahl.modell.capitalize()} antwortet ({wahl.grund})")
-                ausgang = await antworten.beantworten(text, marken, wahl, eigene_worte=not meldung)
+                ausgang = await antworten.beantworten(text, marken, wahl, eigene_worte=not meldung,
+                                                      leise=getippt and leise)
                 meldung = False
+                if getippt and leise and ausgang == "fertig":
+                    # 9a: Getippt heisst leise: kein Folgefragen Zuhoeren danach
+                    protokoll.eintrag("Code", "Ausgang: fertig (leise, kein Folgefragen Fenster)")
+                    protokoll.neue_frage()
+                    break
+                getippt = False                # weitere Runden (Folgefrage) sind gesprochen
                 if isinstance(ausgang, tuple) and ausgang[0] == "fortsetzung":
                     fortsetzung_von = text     # noch nicht ins Gedaechtnis, erst die ganze Frage
                 text = None
@@ -200,11 +226,29 @@ def pausieren(an: bool) -> None:
 def _pausieren_hier(an: bool) -> None:
     global _pausiert
     _pausiert = an
+    if an:
+        _stopp_aufnahme.set()      # 9a: eine laufende Aufnahme endet sofort ("Mikro stumm hoert wirklich nichts")
     if an and antworten.unterbrechen_jetzt is not None:
         antworten.unterbrechen_jetzt()
     if an or not _belegt.locked():
         aufgabe(zustand("pausiert" if an else "wartet",
                         "Zuhören pausiert" if an else "Zuhören fortgesetzt"))
+    aufgabe(senden("pausiert", an=an))
+
+
+def pausiert() -> bool:
+    return _pausiert
+
+
+def _stoppen_hier() -> None:
+    """9a: Esc oder Klick aufs Hologramm, waehrend Jarvis spricht: still, wie ein Stoppwort. Hoert er
+    gerade zu, wird die Aufnahme verworfen. Sonst passiert nichts."""
+    if antworten.unterbrechen_jetzt is not None and not ablauf.hoert_gerade():
+        aufgabe(ereignis("unterbrechen", "Gestoppt in der App"))
+        antworten.unterbrechen_jetzt("stopp")
+    elif ablauf.hoert_gerade():
+        _stopp_aufnahme.set()
+        aufgabe(ereignis("unterbrechen", "Zuhören gestoppt in der App"))
 
 
 async def verbindung(ws) -> None:
@@ -215,21 +259,34 @@ async def verbindung(ws) -> None:
                                   "text": ablauf.TEXTE[ablauf.jetzt()]}))
         await ws.send(json.dumps({"typ": "status", "text": ablauf.TEXTE[ablauf.jetzt()]}))
         await ws.send(json.dumps({"typ": "mikro", "name": _mikro_jetzt}))
+        await ws.send(json.dumps({"typ": "pausiert", "an": _pausiert}))
         async for nachricht in ws:
             try:
                 daten = json.loads(nachricht)
             except json.JSONDecodeError:
                 continue
-            if daten.get("typ") == "zuhoeren":
+            typ = daten.get("typ")
+            if typ == "zuhoeren":
                 _ausloesen_hier("Fenster")
-            elif daten.get("typ") == "text":
+            elif typ == "text":
                 text = str(daten.get("text", "")).strip()
                 if text and not _belegt.locked():
-                    aufgabe(_gespraech(text))
-            elif daten.get("typ") == "pausieren":
+                    # 9a: ohne die Angaben wie bisher (laut, Auto), so schickt es auch der Ablauftest
+                    modell = str(daten.get("modell") or "auto")
+                    aufgabe(_gespraech(text, leise=bool(daten.get("leise")),
+                                       modell=modell if modell in config.MODELLWAHL else "auto"))
+            elif typ == "pausieren":
                 _pausieren_hier(bool(daten.get("an")))
+            elif typ == "stopp":
+                _stoppen_hier()
+            else:
+                from backend import app_dienst
+                await app_dienst.nachricht(ws, daten)
     finally:
-        fenster.verbunden.remove(ws)
+        if ws in fenster.verbunden:
+            fenster.verbunden.remove(ws)
+        from backend import app_dienst
+        app_dienst.getrennt(ws)
 
 
 # ---------------------------------------------------------------- Mikro

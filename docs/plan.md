@@ -191,7 +191,7 @@ Erst funktionieren, dann schön. Der Ablauftest bleibt grün.
 - [x] 9a.1 `docs/konzept_app.md`: alle Interface Ideen mit Schritt, auch das Verworfene
 - [x] 9a.2 Technik: Proben, Entscheidung (pywebview mit WebView2, eigener Prozess, siehe entscheidungen.md)
 - [ ] 9a.3 App Hülle: Fenster, zwei Ansichten, Tray, Win+Shift+J, kein Doppelstart
-- [ ] 9a.4 Backend schickt mehr: Wort Zeiten, Pegel Mikro und Stimme, Originalwörter
+- [x] 9a.4 Backend schickt mehr: Wort Zeiten, Pegel Mikro und Stimme, Originalwörter (dazu leise, Modellwahl, Stopp, Einstellungen, Editor Sperre, Persona Neustart)
 - [ ] 9a.5 Grosse Ansicht mit Text Wort für Wort, Getippt heisst leise, Modellwahl, Opus
 - [ ] 9a.6 Hologramm aus der Vorlage, Zustände, Vorschläge sucht und pausiert
 - [ ] 9a.7 Kompakte Leiste, Mikro stumm, Bedienung (Klick, Esc, Rechtsklick)

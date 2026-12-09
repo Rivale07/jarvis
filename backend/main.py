@@ -17,6 +17,7 @@ Jarvis trotzdem (z. B. nach dem Autostart).
 """
 
 import asyncio
+import json
 import sys
 import time
 import webbrowser
@@ -25,7 +26,7 @@ from pathlib import Path
 from websockets.asyncio.server import serve
 
 from backend import antworten, audio, brain, config, fenster as fenster_, gedaechtnis, persona, protokoll, stt
-from backend import tray, tts, wakeword
+from backend import app_dienst, einstellungen, tray, tts, wakeword
 from backend import ablauf, gespraech                         # noqa: F401  (ablauf fuer die Testskripte)
 from backend.gespraech import ausloesen, pausieren            # noqa: F401  (auch fuer die Testskripte)
 from backend.gespraech import meldung_vom_gedaechtnis as _meldung_vom_gedaechtnis   # noqa: F401  (Ablauftest)
@@ -35,7 +36,34 @@ FENSTER = Path(__file__).resolve().parent.parent / "ui" / "index.html"
 
 
 def fenster_oeffnen() -> None:
+    """Nur noch, wenn die App aus ist (APP_AN False): die Oberflaeche im Browser."""
     webbrowser.open(f"{FENSTER.as_uri()}?port={config.WS_PORT}")
+
+
+def app_umschalten() -> None:
+    """Tray: die App zeigen oder verstecken (9a, vorher Browserfenster)."""
+    if config.APP_AN:
+        app_dienst.befehl_aus_faden("umschalten")
+    else:
+        fenster_oeffnen()
+
+
+_taste = None     # die eingerichtete Taste fuer ueberall (Strg+Alt+J), zum Aendern aus den Einstellungen
+
+
+def _taste_einrichten(kombi: str) -> None:
+    global _taste
+    import keyboard
+    if _taste is not None:
+        try:
+            keyboard.remove_hotkey(_taste)
+        except Exception:
+            pass
+    try:
+        _taste = keyboard.add_hotkey(kombi, lambda: ausloesen("Taste"))
+    except Exception as fehler:
+        print(f"Taste {kombi} nicht eingerichtet ({fehler}), nehme {config.TASTE_ZUHOEREN}")
+        _taste = keyboard.add_hotkey(config.TASTE_ZUHOEREN, lambda: ausloesen("Taste"))
 
 
 _ende: asyncio.Future | None = None
@@ -48,25 +76,30 @@ def beenden() -> None:
 
 
 async def dienst(fenster: bool = True, taste: bool = True, bereit: asyncio.Event | None = None,
-                 mit_tray: bool = True) -> None:
+                 mit_tray: bool = True, autostart: bool = False) -> None:
     """Laedt alles und laeuft, bis beenden() kommt oder die Aufgabe abgebrochen wird.
 
-    fenster:  Browser Fenster beim Start oeffnen
-    taste:    die Taste fuer ueberall einrichten (im Ablauftest aus)
-    bereit:   wird gesetzt, sobald Jarvis zuhoert
-    mit_tray: Symbol neben der Uhr (im Ablauftest aus)
+    fenster:   die App starten (9a, vorher Browserfenster). Im Ablauftest aus
+    taste:     die Taste fuer ueberall einrichten (im Ablauftest aus)
+    bereit:    wird gesetzt, sobald Jarvis zuhoert
+    mit_tray:  Symbol neben der Uhr (im Ablauftest aus)
+    autostart: beim Anmelden gestartet: die App zeigt sich nur, wenn die Startansicht nicht "nur Tray" ist.
+               Von Hand gestartet zeigt sie sich immer
     """
     global _ende
     fenster_.loop = asyncio.get_running_loop()
     _ende = fenster_.loop.create_future()
+    einstellungen.laden()
+    app_dienst.beenden_aufruf = beenden
     if mit_tray:
-        tray.starten(fenster_oeffnen, pausieren, beenden)
-    protokoll.aufraeumen()
+        tray.starten(app_umschalten, pausieren, beenden)
+    protokoll.aufraeumen(einstellungen.wert("protokoll_tage"))
     protokoll.eintrag("Code", "Jarvis startet", 0)
     print("Lade Modelle und starte Claude ...")
     audio._vad_modell()
     stt.laden()
     tts.laden()
+    einstellungen.anwenden()             # Folgefrage, Tempo und Lautstaerke der Stimme, Protokoll Tage
     antworten.notsaetze_erzeugen()
     gespraech.meldungen_einrichten()
     gedaechtnis.bei_meldung(gespraech.meldung_vom_gedaechtnis)
@@ -75,28 +108,41 @@ async def dienst(fenster: bool = True, taste: bool = True, bereit: asyncio.Event
     stt.wortschatz_quelle(lambda: ", ".join(dict.fromkeys(config.STT_WORTSCHATZ + gedaechtnis.namen())))
     brain.bei_werkzeug(antworten.werkzeug_benutzt)
     # Alle Gehirne aufwaermen, das Standardgehirn zuletzt: dann ist es fuer die erste Frage schon eingestellt
+    # Opus nie (AUFWAERM_RUNDEN 0, Limit): es kommt nur dran, wenn Oliver es fuer Getipptes waehlt
     for name in sorted(config.GEHIRNE, key=lambda n: n == config.GEHIRN_STANDARD):
-        brain.vorbereiten(config.GEHIRNE[name])
+        if config.AUFWAERM_RUNDEN.get(config.GEHIRNE[name], 1) > 0:
+            brain.vorbereiten(config.GEHIRNE[name])
     if taste:
-        import keyboard
-        keyboard.add_hotkey(config.TASTE_ZUHOEREN, lambda: ausloesen("Taste"))
+        _taste_einrichten(einstellungen.wert("taste_zuhoeren"))
+        einstellungen.beim_aendern(lambda k, v: _taste_einrichten(v) if k == "taste_zuhoeren" else None)
     if config.WAKEWORD_AN:
         # Das Wake Word hoert auch waehrend einer Aufnahme mit. Ausloesen kann es dann nichts
         # (siehe gespraech._ausloesen_hier), aber so weiss Jarvis, ob nur "Hey Jarvis" gesagt wurde.
-        wakeword.starten(lambda: ausloesen("Wake Word"), darf=lambda: not gespraech._pausiert)
+        # 9a: in der App ausschaltbar (Einstellung "wakeword"), wirkt sofort
+        wakeword.starten(lambda: ausloesen("Wake Word"),
+                         darf=lambda: not gespraech._pausiert and einstellungen.wert("wakeword"))
     async with serve(gespraech.verbindung, config.WS_HOST, config.WS_PORT):
         print(f"Bereit. Fenster: {FENSTER}")
-        print(f"Zuhoeren: Leertaste im Fenster, ueberall {config.TASTE_ZUHOEREN}"
+        print(f"Zuhoeren: Leertaste im Fenster, ueberall {einstellungen.wert('taste_zuhoeren')}"
               + (', oder "Hey Jarvis"' if config.WAKEWORD_AN else ""))
-        if fenster:
+        aufgaben = [asyncio.create_task(gespraech.mikro_wachen()),
+                    asyncio.create_task(app_dienst.pegel_senden()),
+                    asyncio.create_task(app_dienst.persona_wachen())]
+        if fenster and config.APP_AN:
+            ansicht = einstellungen.wert("startansicht")
+            zeigen = None if (autostart and ansicht == "tray") else (ansicht if ansicht != "tray" else "gross")
+            aufgaben += [asyncio.create_task(app_dienst.app_wachen(zeigen)),
+                         asyncio.create_task(app_dienst.grafik_wachen())]
+        elif fenster:
             fenster_oeffnen()
         if bereit is not None:
             bereit.set()
-        waechter = asyncio.create_task(gespraech.mikro_wachen())
         try:
             await _ende          # laeuft, bis beenden() kommt
         finally:
-            waechter.cancel()
+            for a in aufgaben:
+                a.cancel()
+            app_dienst.beenden()
             tray.beenden()
     print("Jarvis beendet.")
 
@@ -199,9 +245,25 @@ def main() -> None:
         # Laedt der erste noch, verbindet sich das Fenster von selbst, sobald er bereit ist.
         print("Jarvis laeuft schon.")
         if not autostart:
-            fenster_oeffnen()
+            if config.APP_AN:
+                _app_zeigen_beim_laufenden()
+            else:
+                fenster_oeffnen()
         return
     _waechter(autostart)
+
+
+def _app_zeigen_beim_laufenden() -> None:
+    """9a: Zweiter Start von Hand: dem laufenden Jarvis sagen, dass er die App zeigt (statt Browserfenster).
+    Laedt der erste noch, zeigt er sie von selbst, sobald er bereit ist (von Hand gestartet)."""
+    async def schicken():
+        from websockets.asyncio.client import connect
+        async with connect(f"ws://127.0.0.1:{config.WS_PORT}", open_timeout=3) as ws:
+            await ws.send(json.dumps({"typ": "app_zeigen"}))
+    try:
+        asyncio.run(schicken())
+    except Exception as fehler:
+        print(f"App zeigen ging nicht ({fehler}).")
 
 
 def _kind(autostart: bool) -> None:
@@ -216,7 +278,9 @@ def _kind(autostart: bool) -> None:
     else:
         print(f"  Persona:   {config.PERSONA_DATEI}")
     try:
-        asyncio.run(dienst(fenster=not autostart))
+        # 9a: die App laeuft immer mit (im Tray). Beim Autostart und nach einem Absturz zeigt sie sich nur,
+        # wenn die Startansicht das will, von Hand gestartet immer.
+        asyncio.run(dienst(fenster=True, autostart=autostart))
     except KeyboardInterrupt:
         print("Beendet.")
 

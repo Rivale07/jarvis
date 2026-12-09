@@ -2549,3 +2549,16 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | Fall | Ergebnis | Details |
 |---|---|---|
 | Merken 5 Mal: nie ein fertiges Ergebnis behauptet | OK | Antworten ['Alles klar, dein Velo ist ein blaues Gravelbike. Ich speiche', 'Alles klar, Kaffee ohne Zucker. Ich merk mir das.', 'Notiert wird das im Hintergrund, ich merk mir Mikas Geburtst', 'Mach ich, Winterreifen bestellen kommt auf die Liste.', 'Alles klar, Dienstag ist Fitness. Ich merk mir das.'], behauptet ein fertiges Ergebnis: nie |
+
+### Lauf 2026-12-09 23:32
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris'], bis zum ersten Ton 1.76 s |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom soll der Legende nach 753 vor Christus von Romulus gegründet worden sein. ...', erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom'] |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja, danach gesprochen: nichts |
+| Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
+| Tempo: letztes Wort bis Text und bis Ton | OK | Satzende schlau: letztes Wort bis Text fertig 0.75 s, bis zum ersten Ton 1.95 s (Median), einzeln [(0.73, 1.86), (0.75, 1.95), (0.95, 2.09)] |
+| Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['und von Deutschland.'], Antwort ['Berlin'], zurueck ins Warten nach 7.9 s (eingestellt 8 s) |

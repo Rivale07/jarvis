@@ -17,6 +17,16 @@ def vorbereiten(modell: str) -> None:
     _umsetzung().vorbereiten(modell)
 
 
+def neu_starten() -> None:
+    """9a, neu dazu: Startet das Gehirn neu, damit eine geaenderte Persona wirkt. Das Gespraech
+    bis hierher ist danach vergessen. Die Gehirne werden wie beim Start aufgewaermt (Opus nie)."""
+    _umsetzung().neu_starten()
+    for name in sorted(config.GEHIRNE, key=lambda n: n == config.GEHIRN_STANDARD):
+        modell = config.GEHIRNE[name]
+        if config.AUFWAERM_RUNDEN.get(modell, 1) > 0:
+            vorbereiten(modell)
+
+
 _WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 _MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
            "August", "September", "Oktober", "November", "Dezember"]

@@ -224,3 +224,13 @@ def vorbereiten(modell: str) -> None:
 
 def fragen(text: str, modell: str) -> Iterator[str]:
     yield from _hole(modell).fragen(text, modell)
+
+
+def neu_starten() -> None:
+    """9a: Beendet den Claude Prozess. Der naechste vorbereiten() oder fragen() startet ihn neu, mit frisch
+    gelesenem Systemprompt (die Persona geht nur beim Start mit). Das bisherige Gespraech ist danach weg."""
+    global _prozess
+    with _prozess_lock:
+        alt, _prozess = _prozess, None
+    if alt is not None:
+        alt.beenden()

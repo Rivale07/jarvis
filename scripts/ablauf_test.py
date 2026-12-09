@@ -1296,6 +1296,8 @@ def _test_gedaechtnis() -> None:
     config.NOTIZEN_ORDNER = basis / "notizen"
     config.GEDAECHTNIS_SCHREIBEN = True
     config.PROTOKOLL_ORDNER = Path("data/test_protokoll").resolve()
+    # 9a: eigene Einstellungen, frisch mit den Standardwerten. Die echten von Oliver bleiben unberuehrt
+    config.EINSTELLUNGEN_DATEI = basis / "einstellungen.json"
 
 
 def protokoll_seit(t0: float, wer: str | None = None) -> list[str]:

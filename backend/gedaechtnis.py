@@ -152,11 +152,38 @@ def warten(sekunden: float = 180) -> bool:
     return False
 
 
+_dateien_lock = threading.Lock()   # 9a: Schreiber und Editor der App schreiben nie gleichzeitig
+
+
+def schreiber_laeuft() -> bool:
+    """9a: True, solange der Schreiber arbeitet. Dann ist Speichern im Editor der App gesperrt."""
+    return _laeuft or _dateien_lock.locked()
+
+
+def von_hand_speichern(datei: Path, text: str) -> bool:
+    """9a: Speichert eine Datei aus dem Editor der App. False, wenn der Schreiber gerade laeuft (dann wird
+    nichts geschrieben, damit keiner den anderen ueberschreibt). Danach wird die Uebersicht nachgefuehrt,
+    wie nach einer Aenderung im Editor von Windows."""
+    if not _dateien_lock.acquire(blocking=False):
+        return False
+    try:
+        if _laeuft:
+            return False
+        datei.write_text(text, encoding="utf-8")
+    finally:
+        _dateien_lock.release()
+    if _geaendert():
+        _frei.clear()
+        _auftraege.put(("uebersicht", "", protokoll.nummer(), [], None))
+    return True
+
+
 def _schreiber() -> None:
     global _ergebnis, _laeuft
     while True:
         art, text, nr, vorher, jarvis = _auftraege.get()
         _frei.clear()
+        _dateien_lock.acquire()
         _laeuft = True
         try:
             alt = _inhalte()
@@ -198,6 +225,7 @@ def _schreiber() -> None:
                 _bei_meldung("fehler", str(fehler), nr)
         finally:
             _laeuft = False
+            _dateien_lock.release()
             if _auftraege.empty():
                 _frei.set()
 

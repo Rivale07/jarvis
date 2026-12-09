@@ -64,9 +64,17 @@ class SatzSammler:
 class Vorleser:
     """Nimmt Saetze an und spricht sie der Reihe nach. Merkt sich die Zeitpunkte."""
 
-    def __init__(self, bei_erstem_ton=None):
-        """bei_erstem_ton wird (aus einem eigenen Faden) aufgerufen, wenn der erste Ton beginnt."""
+    def __init__(self, bei_erstem_ton=None, bei_satz=None, leise: bool = False):
+        """bei_erstem_ton wird (aus einem eigenen Faden) aufgerufen, wenn der erste Ton beginnt.
+        bei_satz(nr, satz, info, start) (9a): ein Satz ist ab start (time.time()) zu hoeren, info hat die
+        Woerter mit ihren Zeiten (tts.erzeugen_mit_woertern). Fuer die App.
+        leise (9a, "Getippt heisst leise"): nichts sprechen. Jeder Satz gilt als gesagt, sobald er da ist
+        (Oliver liest ihn), es gibt keinen ersten Ton."""
         self.bei_erstem_ton = bei_erstem_ton
+        self.bei_satz = bei_satz
+        self.leise = leise
+        self.angefangen_woerter = 0              # beim Abbruch: so viele Woerter des angefangenen Satzes waren zu hoeren
+        self._abbruch_zeit: float | None = None  # time.time() beim Abbruch
         self.saetze: queue.Queue = queue.Queue()
         self.toene: queue.Queue = queue.Queue()
         self.erster_satz_da: float | None = None     # erster ganzer Satz von Claude
@@ -93,8 +101,8 @@ class Vorleser:
     def einschub(self, ton, rate: int, text: str = "") -> None:
         """Spielt einen fertigen Ton mitten in der Antwort ab, z. B. den Notsatz waehrend einer
         Suche. Zaehlt nicht als Teil der Antwort und nicht als erster Ton."""
-        if not self.abgebrochen.is_set():
-            self.toene.put(("", ton, rate, text))
+        if not self.abgebrochen.is_set() and not self.leise:
+            self.toene.put(("", ton, rate, text, None))
 
     def ende(self) -> None:
         """Keine weiteren Saetze mehr. Was noch da ist, wird fertig gesprochen."""
@@ -102,6 +110,8 @@ class Vorleser:
 
     def abbrechen(self) -> None:
         """Sofort still sein. Was noch nicht gesprochen ist, faellt weg."""
+        if self._abbruch_zeit is None:
+            self._abbruch_zeit = time.time()
         self.abgebrochen.set()
         tts.stoppen()
         # Abspielen sofort beenden, ohne auf den Satz zu warten, der gerade erzeugt wird
@@ -118,21 +128,28 @@ class Vorleser:
         while (satz := self.saetze.get()) is not None:
             if self.abgebrochen.is_set():
                 continue
+            if self.leise:
+                self.toene.put((satz, None, 0, satz, None))
+                continue
             try:
-                ton, rate = tts.erzeugen(satz)
+                ton, rate, info = tts.erzeugen_mit_woertern(satz)
             except Exception as fehler:
                 print(f"Stimme: Satz nicht erzeugt ({fehler}): {satz}")
                 continue
             if self.erster_satz_erzeugt is None:
                 self.erster_satz_erzeugt = time.perf_counter()
-            self.toene.put((satz, ton, rate, satz))
+            self.toene.put((satz, ton, rate, satz, info))
         self.toene.put(None)
 
     def _spielen(self) -> None:
         while (eintrag := self.toene.get()) is not None:
             if self.abgebrochen.is_set():
                 continue
-            satz, ton, rate, text = eintrag
+            satz, ton, rate, text, info = eintrag
+            if ton is None:               # leise (9a): gilt als gesagt, Oliver liest es
+                self.gesprochen.append(satz)
+                protokoll.eintrag("Stimme", f'Leise, nur als Text: "{satz}"', self.nr)
+                continue
             if satz == "":                # Einschub: nur abspielen, nicht als Antwort zaehlen
                 try:
                     tts.abspielen(ton, rate)
@@ -150,13 +167,24 @@ class Vorleser:
                 self.erster_ton = time.perf_counter()
                 if self.bei_erstem_ton is not None:
                     self.bei_erstem_ton()
+            start = [None]
+
+            def beim_start(zeit, satz=satz, info=info):
+                start[0] = zeit
+                if self.bei_satz is not None and info is not None:
+                    self.bei_satz(len(self.gesprochen), satz, info, zeit)
             try:
-                tts.abspielen(ton, rate)
+                tts.abspielen(ton, rate, beim_start=beim_start)
             except Exception as fehler:
                 protokoll.eintrag("Stimme", f"FEHLER beim Abspielen: {fehler}", self.nr)
             if self.abgebrochen.is_set():
                 self.angefangen = satz
-                protokoll.eintrag("Stimme", f'Abgebrochen mitten in: "{satz}"', self.nr)
+                # 9a: wie viele Woerter waren bis zum Abbruch zu hoeren (begonnen vor dem Abbruch)
+                if start[0] is not None and info and self._abbruch_zeit is not None:
+                    gehoert_s = self._abbruch_zeit - start[0]
+                    self.angefangen_woerter = sum(1 for w in info["woerter"] if w["t"] <= gehoert_s)
+                protokoll.eintrag("Stimme", f'Abgebrochen mitten in: "{satz}" (nach {self.angefangen_woerter} Wörtern)',
+                                  self.nr)
             else:
                 self.gesprochen.append(satz)
                 protokoll.eintrag("Stimme", f'Gesprochen: "{satz}"', self.nr)
