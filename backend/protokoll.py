@@ -1,7 +1,7 @@
 """Ablaufprotokoll: haelt alles fest, was bei einem Gespraech passiert, damit Fehler nachvollziehbar sind.
 
 Eine Datei pro Tag in data/protokoll/JJJJ-MM-TT.txt (nie im Repository), Dateien aelter als
-PROTOKOLL_TAGE werden beim Start geloescht. Jede Zeile:
+PROTOKOLL_TAGE (mindestens 90) werden beim Start geloescht. Jede Zeile:
 
     14:03:12.4  #0042  Haiku     Abgabe an Sonnet
 
@@ -33,9 +33,12 @@ def datei(tag: datetime | None = None) -> Path:
     return ordner() / f"{(tag or datetime.now()):%Y-%m-%d}.txt"
 
 
-def aufraeumen() -> None:
-    """Loescht Tage, die aelter als PROTOKOLL_TAGE sind."""
-    grenze = datetime.now() - timedelta(days=config.PROTOKOLL_TAGE)
+def aufraeumen(tage: int | None = None) -> None:
+    """Loescht Tage, die aelter als PROTOKOLL_TAGE sind (oder tage aus den Einstellungen).
+    Nie weniger als PROTOKOLL_TAGE_MIN (90), Olivers Vorgabe 9a: er schickt die Protokolle
+    nach einer Weile Alltag gesammelt zum Auswerten."""
+    tage = max(config.PROTOKOLL_TAGE_MIN, int(tage or config.PROTOKOLL_TAGE))
+    grenze = datetime.now() - timedelta(days=tage)
     for p in ordner().glob("????-??-??.txt"):
         try:
             if datetime.strptime(p.stem, "%Y-%m-%d") < grenze:

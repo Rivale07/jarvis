@@ -44,8 +44,8 @@ Grundsätze (ab 2026-12-02):
 ## Kleinkram
 Wird alle zwei, drei Schritte in einer Runde erledigt.
 - [ ] Gefunden in 6k: Haiku schrieb bei der Wetterfrage einmal einen Text in eckigen Klammern mit ("[Wetter-Werkzeug wird direkt aufgerufen, ohne Ansage] Ja, unbedingt. ..."), Jarvis hätte das vorgelesen. Der Test war trotzdem grün. Beobachten, ob es im Alltag vorkommt
-- [ ] Gefunden in 6k: `scripts/vorlesen_probe.py` ruft `main._starten()` auf, das es schon vor 6k nicht mehr gab. Das Skript läuft nicht. Löschen oder neu machen, wenn Oliver es noch braucht
 
+Erledigt in 9a: `scripts/vorlesen_probe.py` gelöscht.
 Erledigt in 6j: nach einem Stoppwort sagt Jarvis nichts mehr (Testfall prüft es), "Wo warst du stehen geblieben" beantwortet Sonnet direkt (5 von 5), "Notiert" beim Merken (Prompt nachgeschärft, 5 von 5).
 Erledigt in 6i: "Wo warst du stehen geblieben" geht an Sonnet (3 von 3 richtig), `privat\memory` gelöscht.
 Erledigt in 6h: Bundespräsident wird jetzt gesucht (ist die neue Faktenfrage im Ablauftest), Wortlaut des Hinweises nach dem Unterbrechen nachgeschärft (Wackler "Wo warst du stehen geblieben", Haiku über den Hintergrund), "Sei still!" als Testsatz, Faktenfrage eindeutig, Wetter ohne Ansage.
@@ -178,7 +178,26 @@ Selbständig, ohne Stopp bis zum Schluss. Keine neuen Funktionen, das Verhalten 
   - [x] Websuche nur lesend (WebSearch, WebFetch), Suchtiefe entscheidet Claude, eigene Ansagen, keine Links vorlesen
   - [x] Wetter Werkzeug (Open-Meteo, in der Schweiz ICON-CH), ohne Ort St. Gallen
   - [x] Gedächtnis als Textdateien mit `[[name]]` Verweisen, so gebaut wie in `docs/vorschlag_memory.md` (von Oliver noch nicht getestet)
-- [ ] **9. App** echte App mit Text Anzeige und Hologramm (siehe Ideen)
+**Abnahme (ab 2026-12-09):** Die formelle Abnahme nach 6k fällt weg. Oliver benutzt Jarvis ab jetzt im Alltag
+und schickt nach einer Weile alle Protokolle (`data\protokoll\`, mindestens 90 Tage aufbewahrt) zum Auswerten.
+Fatales (Absturz, Daten kaputt, nervt im Alltag) wird sofort gefixt, der Rest kommt auf die Kleinkram Liste.
+
+- [ ] **9. App** echte App mit Text Anzeige und Hologramm. Alle Interface Ideen mit ihrem Schritt: `docs/konzept_app.md`
+
+### 9a Elfte Runde (Auftrag vom 2026-12-09): die App
+Selbständig, ohne Stopp bis zum Schluss. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen. Ein Commit pro Punkt.
+Erst funktionieren, dann schön. Der Ablauftest bleibt grün.
+- [x] 9a.0 Sicherung `D:\Jarvis-Sicherung\9a`, `scripts/vorlesen_probe.py` gelöscht, Abnahme gestrichen (Alltag mit Protokollen), Protokolle 90 Tage
+- [ ] 9a.1 `docs/konzept_app.md`: alle Interface Ideen mit Schritt, auch das Verworfene
+- [ ] 9a.2 Technik: Proben, Entscheidung
+- [ ] 9a.3 App Hülle: Fenster, zwei Ansichten, Tray, Win+Shift+J, kein Doppelstart
+- [ ] 9a.4 Backend schickt mehr: Wort Zeiten, Pegel Mikro und Stimme, Originalwörter
+- [ ] 9a.5 Grosse Ansicht mit Text Wort für Wort, Getippt heisst leise, Modellwahl, Opus
+- [ ] 9a.6 Hologramm aus der Vorlage, Zustände, Vorschläge sucht und pausiert
+- [ ] 9a.7 Kompakte Leiste, Mikro stumm, Bedienung (Klick, Esc, Rechtsklick)
+- [ ] 9a.8 Einstellungen (Datei), Editor für Persona und Gedächtnis
+- [ ] 9a.9 Grafikkarte: Ruhe, versteckt, beim Gamen. Messen
+- [ ] 9a.10 Ablauftest erweitert, Schlusslauf, `docs/aufbau.md`, GitHub, Neustart
 - [ ] **10. Werkzeuge** PC Steuerung, Output Ordner, Opus für grosse Aufträge im Hintergrund, Werkzeug Ereignisse in der Anzeige.
   Opus: eigener Claude Prozess, Jarvis meldet sich, wenn er fertig ist, und lässt sich währenddessen normal fragen.
   Vorbereitet in Schritt 6: Gehirne als Liste in `config.py`, die Wahl liefert eine Art "sofort" oder später "hintergrund"

@@ -2,6 +2,13 @@
 
 Kurz festhalten, was gewählt wurde und warum. Neueste oben.
 
+## 2026-12-09 Elfte Runde (9a): die App
+
+| Thema | Entscheidung | Warum |
+|---|---|---|
+| Abnahme | Die formelle Abnahme nach 6k (halbe Stunde mit Kriterien) fällt weg. Oliver benutzt Jarvis im Alltag und schickt nach einer Weile alle Protokolle. Fatales wird sofort gefixt, der Rest kommt auf die Kleinkram Liste | Olivers Vorgabe |
+| Protokolle | Mindestens 90 Tage (`PROTOKOLL_TAGE = 90`, Untergrenze `PROTOKOLL_TAGE_MIN = 90` gilt auch für die Einstellung). Vorher löschte `protokoll.aufraeumen()` nach 30 Tagen | Olivers Vorgabe, die Protokolle werden gesammelt ausgewertet. Platz: ein Alltagstag bisher unter 10 KB, ein ganzer Testtag mit 40 Fällen etwa 330 KB. 90 Tage Alltag also grob 1 bis 10 MB |
+
 ## 2026-12-07 Zehnte Runde (6k): Aufräumen
 
 | Thema | Entscheidung | Warum |

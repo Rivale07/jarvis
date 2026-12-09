@@ -211,7 +211,11 @@ Hinweis: "kurz" aus 6c und 6d ist komplett entfernt, Punkt 4 oben gilt nicht meh
    Erwartet: Er spricht die Lautschrift, ohne Neustart. Im Fenster steht weiter "Backup".
 7. **Eigenes Wort:** `.\.venv\Scripts\python.exe -m scripts.lautschrift "Kubernetes"` im Projektordner ausführen, die ausgegebene Zeile in `data\aussprache.txt` kopieren.
 
-## Abnahme nach 6j und 6k (2026-12-07): eine halbe Stunde Alltag
+## Abnahme nach 6j und 6k (2026-12-07): gestrichen
+
+**Gestrichen am 2026-12-09 (Olivers Vorgabe):** Die formelle Abnahme fällt weg. Du benutzt Jarvis im Alltag und
+schickst nach einer Weile alle Protokolle aus `data\protokoll\` (bleiben mindestens 90 Tage). Fatales wird sofort
+gefixt, der Rest kommt auf die Kleinkram Liste. Der alte Text bleibt nur zum Nachlesen:
 
 Keine einzelnen Punkte mehr. Benutze Jarvis eine halbe Stunde so, wie du ihn sonst auch benutzen würdest:
 Fragen, Wetter, Nachrichten, etwas merken lassen, unterbrechen, "Stopp", Folgefragen, auch mal "Jarvis, Zeit?".

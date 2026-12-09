@@ -7,7 +7,8 @@ MIKRO_GERAET = None          # None = Standardgeraet von Windows
 MIKRO_STILL_S = 3           # kommt so lange kein Ton vom Mikro, gilt es als weg (Headset abgesteckt)
 MIKRO_PRUEFEN_S = 1          # so oft wird geprueft, ob das Mikro (wieder) da ist und welches laeuft
 PROTOKOLL_ORDNER = __import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "protokoll"   # eine Datei pro Tag, nie im Repo
-PROTOKOLL_TAGE = 30          # aeltere Tage werden beim Start geloescht
+PROTOKOLL_TAGE = 90          # aeltere Tage werden beim Start geloescht (9a: mindestens 90, Olivers Vorgabe)
+PROTOKOLL_TAGE_MIN = 90      # weniger laesst auch die Einstellung nicht zu
 PROTOKOLL_AN = True          # der Ablauftest schreibt in einen eigenen Ordner
 LOG_GRENZE_MB = 5           # data/logs/jarvis.log wird ab dieser Groesse zu jarvis.log.1, eine alte Datei bleibt
 MIKRO_NEU_VERSUCH_S = 0.5   # faellt das Mikro beim Zuhoeren weg, so schnell wird neu versucht (Wake Word, Unterbrechen)
