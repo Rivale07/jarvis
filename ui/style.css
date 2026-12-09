@@ -1,68 +1,168 @@
-body { margin: 0; background: #0a0f1c; color: #cfe6ff; font: 16px system-ui, sans-serif; }
-main { max-width: 720px; margin: 0 auto; padding: 24px; }
+/* Aussehen wie die Hologramm Vorlage (docs/design/hologramm_vorlage.html): fast schwarz, eisblau, Segoe UI.
+   --c, --ca, --cb setzt das Hologramm laufend (Farbe der Form). --schrift: Einstellung Schriftgroesse. */
+:root{--c:rgb(150,205,255);--ca:rgba(150,205,255,.35);--cb:rgba(150,205,255,.08);--schrift:1;
+  --seite:270px;--kopf:42px}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%;background:#01040a;color:#d8e6ee;font:calc(14px*var(--schrift))/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{font-size:calc(13px*var(--schrift));color:#d8e6ee;background:var(--cb);border:1px solid var(--ca);border-radius:8px;padding:6px 11px;cursor:pointer;min-height:32px;transition:background .2s,color .2s}
+button:hover{background:var(--ca)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+button.an{background:var(--c);color:#02060a;border-color:var(--c)}
+.klein{font-size:calc(12px*var(--schrift));opacity:.65}
+h3{font-size:calc(11px*var(--schrift));font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.45;margin:0 0 4px}
+.nur-app{display:none}
+body.app .nur-app{display:block}
 
-/* Zustand: was Jarvis gerade tut. Farbe pro Zustand ueber --farbe */
-#zustand { --farbe: #2f5d9e; display: flex; align-items: center; gap: 18px; padding: 16px 18px;
-  background: #111a2e; border: 1px solid #24406b; border-left: 6px solid var(--farbe); border-radius: 10px; }
-#zustand[data-zustand="wartet"]       { --farbe: #2f5d9e; }
-#zustand[data-zustand="hoert"]        { --farbe: #3fbf6f; }
-#zustand[data-zustand="folgefrage"]   { --farbe: #3fbf6f; }
-#zustand[data-zustand="erkennt"]      { --farbe: #d0a840; }
-#zustand[data-zustand="denkt"]        { --farbe: #d0a840; }
-#zustand[data-zustand="sucht"]        { --farbe: #d0a840; }
-#zustand[data-zustand="spricht"]      { --farbe: #5fa8ff; }
-#zustand[data-zustand="unterbrochen"] { --farbe: #ff8a5c; }
-#zustand[data-zustand="pausiert"]     { --farbe: #777; }
-#zustand[data-zustand="getrennt"]     { --farbe: #a03040; }
-#zustand[data-zustand="kein_mikro"]   { --farbe: #e0503c; }
-#zustand[data-zustand="werkzeug"]     { --farbe: #b07fff; }
+/* Ziehen: WebView2 zieht das Fenster nativ ueber app-region, pywebview sonst ueber die Klasse */
+.ziehen{app-region:drag;-webkit-app-region:drag;user-select:none}
+.nicht-ziehen,.ziehen button,.ziehen input,.ziehen select{app-region:no-drag;-webkit-app-region:no-drag}
 
-#punkt { width: 28px; height: 28px; border-radius: 50%; background: var(--farbe); flex: none; }
-#zustand[data-zustand="hoert"] #punkt,
-#zustand[data-zustand="folgefrage"] #punkt { animation: pulsieren 1.2s ease-in-out infinite; }
-#zustand[data-zustand="erkennt"] #punkt,
-#zustand[data-zustand="denkt"] #punkt { animation: blinken 0.8s ease-in-out infinite; }
-#zustand[data-zustand="sucht"] #punkt { animation: blinken 0.8s ease-in-out infinite; }
-#zustand[data-zustand="spricht"] #punkt { animation: sprechen 0.5s ease-in-out infinite alternate; }
-@keyframes pulsieren { 0%, 100% { box-shadow: 0 0 0 0 var(--farbe); } 50% { box-shadow: 0 0 0 10px transparent; } }
-@keyframes blinken { 50% { opacity: 0.35; } }
-@keyframes sprechen { from { transform: scale(0.85); } to { transform: scale(1.1); } }
+/* ---------- Hologramm ---------- */
+#holo{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:default;touch-action:none;z-index:0}
 
-#zustand-text { flex: 1; min-width: 0; }
-#zustand-name { font-size: 22px; font-weight: 600; color: var(--farbe); }
-#zustand-info { font-size: 13px; opacity: 0.75; margin-top: 2px; }
-#mikro { font-size: 11px; opacity: 0.5; margin-top: 2px; }
-#restzeit { height: 4px; margin-top: 8px; background: #1c2a45; border-radius: 2px; overflow: hidden; visibility: hidden; }
-#restzeit.an { visibility: visible; }
-#restzeit-balken { height: 100%; width: 100%; background: var(--farbe); }
+/* ---------- Grosse Ansicht ---------- */
+#kopf{position:fixed;top:0;left:0;right:0;height:var(--kopf);display:flex;align-items:center;justify-content:space-between;
+  padding:0 10px 0 16px;z-index:3;background:linear-gradient(#01040acc,#01040a00)}
+#titel b{color:var(--c);text-shadow:0 0 18px var(--ca);font-weight:600;letter-spacing:.04em}
+#kopf-zustand{opacity:.6;margin-left:8px;font-size:calc(13px*var(--schrift))}
+.knoepfe{display:flex;gap:6px;align-items:center}
+.stumm-knopf.stumm{background:#5a1f26;border-color:#e0503c;color:#ffd6d0}
 
-#knoepfe { display: flex; flex-direction: column; gap: 6px; }
-#knoepfe button { padding: 8px 14px; background: #16305a; color: inherit; border: 1px solid #2f5d9e;
-  border-radius: 8px; font: inherit; font-size: 14px; cursor: pointer; }
-#knoepfe button:disabled { opacity: 0.4; cursor: default; }
-#reden.aktiv { background: #2f7d4f; border-color: #4fbf7f; }
-#pause.an { background: #444; border-color: #888; }
-#reden small { opacity: 0.7; }
+#seite{position:fixed;top:var(--kopf);left:12px;bottom:76px;width:var(--seite);z-index:2;display:flex;flex-direction:column;gap:14px;
+  padding:14px;border:1px solid var(--cb);border-radius:12px;background:rgba(1,4,10,.55);backdrop-filter:blur(4px);overflow:hidden}
+#zustand-name{font-size:calc(22px*var(--schrift));line-height:1.1;color:var(--c);text-shadow:0 0 22px var(--ca)}
+#zustand-info{font-size:calc(12.5px*var(--schrift));opacity:.7;margin-top:4px}
+#restzeit{height:3px;margin-top:8px;background:var(--cb);border-radius:2px;overflow:hidden;visibility:hidden}
+#restzeit.an{visibility:visible}
+#restzeit-balken{height:100%;width:100%;background:var(--c)}
+.gehirn{display:inline-block;font-size:calc(12px*var(--schrift));padding:2px 9px;border-radius:10px;background:#1c3358;color:#9cc4ff}
+.gehirn.sonnet{background:#3a2a55;color:#d4b8ff}
+.gehirn.opus{background:#4a3416;color:#ffd59a}
+#zeiten{margin-top:6px}
+#zeiten b.gut{color:#7fe0a0;font-weight:600}
+#zeiten b.langsam{color:#ffb070;font-weight:600}
+#grafik-hinweis:empty{display:none}
+#ereignisse-teil{flex:1;display:flex;flex-direction:column;min-height:0}
+#ereignisse{list-style:none;font-size:calc(12px*var(--schrift));opacity:.7;overflow-y:auto;flex:1}
+#ereignisse li{padding:1px 0}
+#ereignisse li b{font-weight:500;opacity:.6;margin-right:6px}
 
-/* Ereignisse: kurze Meldungen, spaeter auch von Werkzeugen */
-#ereignisse { list-style: none; margin: 8px 0 0; padding: 0 4px; font-size: 12px; opacity: 0.6; min-height: 16px;
-              max-height: 6.5em; overflow-y: auto; }
-#ereignisse li { padding: 1px 0; }
-#ereignisse li b { font-weight: 500; opacity: 0.8; margin-right: 6px; }
+#mitte{position:fixed;top:var(--kopf);left:calc(var(--seite) + 24px);right:12px;bottom:76px;z-index:1;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#holo-platz{flex:0 0 52%;width:100%}
+#chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:26px;margin-bottom:6px}
+.chip{font-size:calc(12px*var(--schrift));padding:3px 10px;border-radius:12px;border:1px solid var(--ca);background:var(--cb);transition:opacity .6s}
+.chip.laeuft::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:6px;animation:blinken .8s ease-in-out infinite;vertical-align:middle}
+.chip.fertig{opacity:.45}
+@keyframes blinken{50%{opacity:.3}}
+#gespraech{flex:1;width:min(760px,100%);overflow-y:auto;pointer-events:auto;text-align:center;padding:0 8px 8px;scrollbar-width:thin}
+#frueher .paar{opacity:.38;font-size:calc(13.5px*var(--schrift));margin-bottom:14px;text-align:left}
+#frueher .paar .f{color:#9fb3c0}
+#du{font-size:calc(13.5px*var(--schrift));color:#9fb3c0;opacity:0;transition:opacity .4s;margin-bottom:6px}
+#du.an{opacity:.8}
+#du small{opacity:.6;margin-left:6px}
+#antwort{font-size:calc(19px*var(--schrift));line-height:1.5;min-height:1.5em;transition:opacity .8s}
+#antwort.ruht{opacity:.75}
+#antwort .info{display:block;font-size:calc(11.5px*var(--schrift));opacity:.45;margin-top:8px}
+/* Woerter wie in der Vorlage: verschwommen einblenden */
+#antwort .w,#l-satz .w{opacity:0;filter:blur(5px);transition:opacity .28s,filter .28s;display:inline-block;margin-right:.28em}
+#antwort .w.on,#l-satz .w.on{opacity:1;filter:none}
+/* aeltere Saetze verblassen */
+#antwort .satz{transition:opacity 1.2s}
+#antwort .satz.alt{opacity:.55}
+#antwort .satz.aelter{opacity:.3}
+#antwort .cut{opacity:.55;font-size:calc(13px*var(--schrift));margin-left:.3em;cursor:pointer;border-bottom:1px dotted currentColor}
+#antwort .rest{opacity:.4;font-size:.85em}
+#antwort .fehler{color:#ffc9d2}
+/* leise: gleich als Text, sauber formatiert */
+#antwort.leise{text-align:left;font-size:calc(15.5px*var(--schrift))}
+#antwort.leise p{margin:0 0 .6em}
+#antwort.leise ul,#antwort.leise ol{margin:0 0 .6em 1.3em}
+#antwort.leise h1,#antwort.leise h2,#antwort.leise h3,#antwort.leise h4{font-size:1.05em;color:var(--c);opacity:1;text-transform:none;letter-spacing:0;margin:.4em 0 .3em}
+#antwort.leise code{font-family:Consolas,monospace;background:rgba(255,255,255,.06);padding:0 4px;border-radius:4px;font-size:.92em}
+#antwort.leise pre{background:rgba(255,255,255,.05);border:1px solid var(--cb);border-radius:8px;padding:8px 10px;overflow-x:auto;margin:0 0 .6em}
+#antwort.leise pre code{background:none;padding:0}
+#antwort a{color:var(--c)}
 
-#verlauf { min-height: 55vh; margin-top: 12px; }
-.du, .jarvis, .fehler { padding: 10px 12px; margin: 8px 0; border-radius: 8px; }
-.du { background: #111a2e; }
-.jarvis { background: #13284a; border-left: 3px solid #4f8fdf; }
-.jarvis.unterbrochen { border-left-color: #ff8a5c; }
-/* Schild: welches Gehirn geantwortet hat */
-.gehirn { display: inline-block; font-style: normal; font-size: 11px; padding: 1px 7px; margin-bottom: 4px;
-  border-radius: 9px; background: #1c3358; color: #9cc4ff; }
-.gehirn.sonnet { background: #3a2a55; color: #d4b8ff; }
-.gehirn + span { display: block; }
-.jarvis.unterbrochen small { color: #ffb08f; opacity: 0.9; }
-.fehler { background: #3a1620; color: #ffc9d2; }
-.du small, .jarvis small { display: block; margin-top: 4px; opacity: 0.6; font-size: 12px; }
-.jarvis small b.gut { color: #7fe0a0; }
-.jarvis small b.langsam { color: #ffb070; }
-#text { width: 100%; padding: 12px; background: #111a2e; color: inherit; border: 1px solid #24406b; border-radius: 8px; box-sizing: border-box; }
+#unten{position:fixed;left:calc(var(--seite) + 24px);right:12px;bottom:14px;z-index:2;display:flex;justify-content:center}
+#eingabe{display:flex;gap:8px;width:min(760px,100%);align-items:center}
+#text{flex:1;font-size:calc(16px*var(--schrift));color:#e6f2f8;background:rgba(255,255,255,.04);border:1px solid var(--ca);border-radius:10px;padding:9px 14px;min-height:42px}
+#text::placeholder{color:#6f8794}
+#modell{background:rgba(255,255,255,.04);border:1px solid var(--ca);border-radius:10px;padding:9px 8px;min-height:42px}
+#modell option{background:#0b151c}
+#leise{min-height:42px}
+
+#griff{position:fixed;right:0;bottom:0;width:16px;height:16px;z-index:6;cursor:nwse-resize;
+  background:linear-gradient(135deg,transparent 55%,var(--ca) 55%,var(--ca) 62%,transparent 62%,transparent 75%,var(--ca) 75%,var(--ca) 82%,transparent 82%)}
+
+/* Hologramm aus (Einstellung): die Form faellt weg, der Text rueckt hoch */
+body.ohne-holo #holo{display:none}
+body.ohne-holo #holo-platz{flex:0 0 6%}
+
+/* ---------- Kompakte Leiste ---------- */
+#leiste{display:none}
+body.leiste #holo,body.leiste #kopf,body.leiste #seite,body.leiste #mitte,body.leiste #unten{display:none}
+body.leiste #leiste{display:flex;position:fixed;inset:0;align-items:center;gap:12px;padding:10px 12px 10px 16px;
+  border:1px solid var(--ca);border-radius:12px;background:#01040a}
+#l-punkt{width:18px;height:18px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 14px var(--ca)}
+body[data-zustand=hoert] #l-punkt,body[data-zustand=folgefrage] #l-punkt{animation:pulsieren 1.2s ease-in-out infinite}
+body[data-zustand=erkennt] #l-punkt,body[data-zustand=denkt] #l-punkt,body[data-zustand=sucht] #l-punkt{animation:blinken .8s ease-in-out infinite}
+body[data-zustand=pausiert] #l-punkt,body[data-zustand=getrennt] #l-punkt{background:#555;box-shadow:none}
+body[data-zustand=kein_mikro] #l-punkt{background:#e0503c}
+@keyframes pulsieren{0%,100%{box-shadow:0 0 0 0 var(--ca)}50%{box-shadow:0 0 0 8px transparent}}
+#l-text{flex:1;overflow:hidden}
+#l-oben{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#l-zustand{color:var(--c);font-weight:600}
+#l-pegel{display:inline-block;width:60px;height:4px;border-radius:2px;background:var(--cb);overflow:hidden}
+#l-pegel i{display:block;height:100%;width:0;background:var(--c);transition:width .08s}
+#l-gehirn{font-size:calc(11px*var(--schrift));opacity:.6}
+#l-du{font-size:calc(12px*var(--schrift));color:#9fb3c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#l-satz{font-size:calc(14px*var(--schrift));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#l-satz .cut{opacity:.55;font-size:.85em}
+
+/* ---------- Rechtsklick Menue ---------- */
+#menue{position:fixed;z-index:20;display:flex;flex-direction:column;min-width:190px;padding:5px;border:1px solid var(--ca);border-radius:10px;background:#0b151c;box-shadow:0 8px 30px #000a}
+#menue[hidden]{display:none}
+#menue button{background:none;border:none;text-align:left;border-radius:6px;min-height:30px}
+#menue button:hover{background:var(--cb)}
+#menue hr{border:none;border-top:1px solid var(--cb);margin:4px 0}
+
+/* ---------- Einstellungen: Schublade rechts, die Mitte (Hologramm) bleibt sichtbar ---------- */
+#einst{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);z-index:10;display:flex;flex-direction:column;
+  background:rgba(5,10,16,.96);border-left:1px solid var(--ca);box-shadow:-10px 0 40px #000a}
+#einst[hidden]{display:none}
+body.editor-breit #einst{width:min(980px,100%)}
+#einst-kopf{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--cb);flex-wrap:wrap}
+#einst-kopf nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+#einst-kopf nav button{min-height:28px;padding:3px 9px}
+#einst-inhalt{flex:1;overflow-y:auto;padding:14px 16px}
+.seite{display:none}
+.seite.an{display:block}
+.zeile{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(150,205,255,.06)}
+.zeile label{font-weight:500}
+.zeile .klein{grid-column:1 / -1}
+.zeile .neustart{color:#ffb070;opacity:1}
+.zeile input[type=number],.zeile input[type=text],.zeile select{width:150px;background:rgba(255,255,255,.04);border:1px solid var(--ca);border-radius:8px;padding:5px 8px}
+.zeile input[type=range]{width:150px}
+.zeile select option{background:#0b151c}
+.zeile .ok{color:#7fe0a0}
+.zeile .nein{color:#ffb0a0}
+#vorschau-knoepfe{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+#editor{display:flex;gap:12px;height:calc(100vh - 110px)}
+#editor-liste{list-style:none;width:220px;overflow-y:auto;font-size:calc(13px*var(--schrift));border-right:1px solid var(--cb);padding-right:8px}
+#editor-liste li{padding:3px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editor-liste li:hover{background:var(--cb)}
+#editor-liste li.an{background:var(--ca)}
+#editor-liste li.gruppe{opacity:.45;cursor:default;font-size:calc(11px*var(--schrift));text-transform:uppercase;margin-top:8px}
+#editor-liste li.gruppe:hover{background:none}
+#editor-rechts{flex:1;display:flex;flex-direction:column;gap:8px}
+#editor-text{flex:1;resize:none;background:rgba(255,255,255,.03);border:1px solid var(--ca);border-radius:8px;padding:10px;
+  font:calc(13px*var(--schrift))/1.5 Consolas,monospace;color:#e6f2f8}
+#editor-knoepfe{display:flex;gap:10px;align-items:center}
+
+#meldung{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);background:#0b151c;border:1px solid var(--ca);padding:10px 16px;
+  border-radius:10px;z-index:30;transition:transform .35s;font-size:13px;max-width:90vw}
+#meldung.an{transform:translate(-50%,0)}
+
+@media(max-width:900px){:root{--seite:210px}}

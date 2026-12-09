@@ -283,7 +283,10 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
         loop.call_soon_threadsafe(stuecke.put_nowait, ("stueck", " "))
         sucht.set()
         zustand_aus_faden("sucht", f"Werkzeug {name}", text, nur_aus={"denkt", "spricht", "sucht"})
-        aus_faden(ereignis("suche", text, wer=wahl.modell.capitalize()))
+        # werkzeug (9a): kurze Art fuer die Chips in der App
+        art = {"WebSearch": "netz", "WebFetch": "seite", "mcp__jarvis__wetter": "wetter",
+               "Read": "gedaechtnis", "Grep": "gedaechtnis", "Glob": "gedaechtnis"}.get(name, "anderes")
+        aus_faden(ereignis("suche", text, wer=wahl.modell.capitalize(), werkzeug=art))
         if name == "WebFetch":
             protokoll.eintrag(wahl.modell.capitalize(), f"Seite: {eingabe.get('url', '')}")
         # Claude sagt selbst an, was er macht (Systemprompt). Hat er vor dem ersten langen Werkzeug
@@ -307,7 +310,7 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
             sucht.clear()
             marken["nach_werkzeug"] = time.perf_counter()
             zustand_aus_faden("spricht" if vorleser.erster_ton else "denkt", "Werkzeug fertig, Claude schreibt",
-                               nur_aus={"sucht"})
+                               "Schreibt ..." if leise else None, nur_aus={"sucht"})
         if "claude_erstes" not in marken:
             marken["claude_erstes"] = time.perf_counter()
             if leise and stueck.strip():

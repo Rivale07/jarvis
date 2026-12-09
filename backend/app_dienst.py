@@ -12,6 +12,7 @@ Die App raet nie selbst, sie zeigt nur, was von hier und von fenster.py kommt.
 
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import time
@@ -44,7 +45,7 @@ async def app_wachen(zeigen: str | None) -> None:
     _zeigen_offen = zeigen
     neustarts: list[float] = []
     while not _schluss:
-        befehl = [_python(), "-m", "backend.app", "--port", str(config.WS_PORT)]
+        befehl = [_python(), "-m", "backend.app", "--port", str(config.WS_PORT), "--eltern", str(os.getpid())]
         try:
             _prozess = subprocess.Popen(befehl, cwd=WURZEL,
                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -164,8 +165,14 @@ def getrennt(ws) -> None:
 def _einstellungen_daten() -> dict:
     werte = einstellungen.alle()
     werte["autostart"] = einstellungen.autostart_an()     # die Wahrheit ist die Verknuepfung
-    return {"werte": werte, "neustart": sorted(einstellungen.NEUSTART), "grenzen": {
-        k: (list(v) if isinstance(v, (list, tuple)) else v.__name__) for k, v in einstellungen.GRENZEN.items()}}
+    def grenze(v):
+        if isinstance(v, tuple):
+            return {"min": v[0], "max": v[1]}
+        if isinstance(v, list):
+            return {"werte": v}
+        return {"typ": v.__name__}
+    return {"werte": werte, "neustart": sorted(einstellungen.NEUSTART),
+            "grenzen": {k: grenze(v) for k, v in einstellungen.GRENZEN.items()}}
 
 
 # ---------------------------------------------------------------- Editor fuer Persona und Gedaechtnis

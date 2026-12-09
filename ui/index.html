@@ -5,27 +5,133 @@
   <title>Jarvis</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <main>
-    <section id="zustand" data-zustand="getrennt">
-      <div id="punkt"></div>
-      <div id="zustand-text">
-        <div id="zustand-name">Verbinde ...</div>
-        <div id="zustand-info"></div>
-        <div id="mikro"></div>
-        <div id="restzeit"><div id="restzeit-balken"></div></div>
-      </div>
-      <div id="knoepfe">
-        <button id="reden" type="button">Reden <small>(Leertaste)</small></button>
-        <button id="pause" type="button">Pausieren</button>
-      </div>
+<!-- Zwei Ansichten im selben Fenster: class "gross" oder "leiste" am body (backend/app.py schaltet um) -->
+<body class="gross" data-zustand="getrennt">
+  <canvas id="holo"></canvas>
+
+  <!-- Kopf: zum Ziehen des Fensters, Knoepfe rechts -->
+  <header id="kopf" class="ziehen pywebview-drag-region">
+    <div id="titel"><b>Jarvis</b> <span id="kopf-zustand">Verbinde ...</span></div>
+    <div class="knoepfe nicht-ziehen">
+      <button id="k-stumm" class="stumm-knopf" type="button" title="Mikro stumm (wie Pausieren im Tray)">Mikro an</button>
+      <button id="k-einst" type="button" title="Einstellungen">Einstellungen</button>
+      <button id="k-ansicht" type="button" title="Zur kompakten Leiste">Leiste</button>
+      <button id="k-weg" class="nur-app" type="button" title="Verstecken (Win+Shift+J holt sie zurück)">–</button>
+    </div>
+  </header>
+
+  <!-- Grosse Ansicht -->
+  <aside id="seite">
+    <section id="status">
+      <div id="zustand-name">Verbinde ...</div>
+      <div id="zustand-info"></div>
+      <div id="restzeit"><div id="restzeit-balken"></div></div>
     </section>
-    <ul id="ereignisse"></ul>
-    <div id="verlauf"></div>
-    <form id="eingabe">
-      <input id="text" placeholder="Hier tippen und Enter, oder Leertaste zum Reden" autocomplete="off" disabled>
-    </form>
+    <section>
+      <h3>Gehirn</h3>
+      <div id="gehirn-schild" class="gehirn">–</div>
+      <div id="zeiten" class="klein"></div>
+    </section>
+    <section>
+      <h3>Mikro</h3>
+      <div id="mikro" class="klein">–</div>
+      <div id="grafik-hinweis" class="klein"></div>
+    </section>
+    <section id="ereignisse-teil">
+      <h3>Ereignisse</h3>
+      <ul id="ereignisse"></ul>
+    </section>
+  </aside>
+
+  <main id="mitte">
+    <div id="holo-platz"></div>
+    <div id="chips"></div>
+    <div id="gespraech">
+      <div id="frueher"></div>
+      <div id="du"></div>
+      <div id="antwort"></div>
+    </div>
   </main>
+
+  <footer id="unten">
+    <form id="eingabe" autocomplete="off">
+      <select id="modell" title="Modell für getippte Fragen (Sprache läuft immer auf Auto)">
+        <option value="auto">Auto</option>
+        <option value="haiku">Haiku</option>
+        <option value="sonnet">Sonnet</option>
+        <option value="opus">Opus</option>
+      </select>
+      <input id="text" placeholder="Hier tippen und Enter. Leertaste (ausserhalb) zum Reden, Esc für Stopp" disabled>
+      <button id="leise" type="button" class="an" title="Getippt heisst leise: Antwort nur als Text">Leise</button>
+    </form>
+  </footer>
+
+  <!-- Kompakte Leiste -->
+  <div id="leiste" class="ziehen pywebview-drag-region">
+    <div id="l-punkt"></div>
+    <div id="l-text">
+      <div id="l-oben"><b id="l-zustand">Verbinde ...</b> <span id="l-pegel"><i></i></span> <span id="l-gehirn"></span></div>
+      <div id="l-du"></div>
+      <div id="l-satz"></div>
+    </div>
+    <div class="knoepfe nicht-ziehen">
+      <button id="l-stumm" class="stumm-knopf" type="button" title="Mikro stumm">Mikro an</button>
+      <button id="l-gross" type="button" title="Zur grossen Ansicht">Gross</button>
+    </div>
+  </div>
+
+  <div id="griff" class="nur-app nicht-ziehen" title="Grösse ändern"></div>
+
+  <!-- Rechtsklick Menue -->
+  <div id="menue" hidden>
+    <button data-m="ansicht" type="button">Ansicht wechseln</button>
+    <button data-m="stumm" type="button">Mikro stumm</button>
+    <button data-m="einst" type="button">Einstellungen</button>
+    <button data-m="protokoll" type="button">Protokoll live</button>
+    <hr>
+    <button data-m="beenden" type="button">Jarvis beenden</button>
+  </div>
+
+  <!-- Einstellungen -->
+  <section id="einst" hidden>
+    <div id="einst-kopf" class="ziehen pywebview-drag-region">
+      <b>Einstellungen</b>
+      <nav class="nicht-ziehen">
+        <button data-tab="app" type="button" class="an">App</button>
+        <button data-tab="jarvis" type="button">Jarvis</button>
+        <button data-tab="hologramm" type="button">Hologramm</button>
+        <button data-tab="editor" type="button">Persona und Gedächtnis</button>
+      </nav>
+      <button id="einst-zu" class="nicht-ziehen" type="button">Schliessen</button>
+    </div>
+    <div id="einst-inhalt">
+      <div data-seite="app" class="seite an"></div>
+      <div data-seite="jarvis" class="seite"></div>
+      <div data-seite="hologramm" class="seite">
+        <div id="vorschau-teil">
+          <p class="klein">Vorschau: Klick auf einen Zustand, das Hologramm zeigt ihn (hinter diesem Fenster). Danach zeigt es wieder, was Jarvis wirklich tut.</p>
+          <div id="vorschau-knoepfe"></div>
+        </div>
+      </div>
+      <div data-seite="editor" class="seite">
+        <div id="editor">
+          <ul id="editor-liste"></ul>
+          <div id="editor-rechts">
+            <div id="editor-kopf"><b id="editor-name">Datei wählen</b> <span id="editor-meldung" class="klein"></span></div>
+            <textarea id="editor-text" spellcheck="false" disabled></textarea>
+            <div id="editor-knoepfe">
+              <button id="editor-speichern" type="button" disabled>Speichern</button>
+              <span class="klein">Gedächtnis und Notizen sind gesperrt, solange der Gedächtnis-Schreiber läuft. Eine geänderte Persona wirkt nach einem Neustart des Gehirns im nächsten ruhigen Moment.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="meldung"></div>
+
+  <script src="hologramm.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

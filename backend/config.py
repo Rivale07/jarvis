@@ -175,8 +175,8 @@ EINSTELLUNGEN_STANDARD = {
     "leiste_oben": True,           # kompakte Leiste immer oben
     "getippt_leise": True,         # getippte Fragen nur als Text, ohne Stimme und ohne Folgefrage
     "hologramm": True,
-    "fps": 30,                     # Bilder pro Sekunde, wenn etwas passiert
-    "fps_ruhe": 15,                # in Ruhe (wartet, pausiert)
+    "fps": 60,                     # Bilder pro Sekunde, wenn etwas passiert (die Vorlage lief mit der Bildschirmrate)
+    "fps_ruhe": 20,                # in Ruhe (wartet, pausiert, kein Mikro), schont die Grafikkarte
     "schriftgroesse": 100,         # Prozent
     "taste_app": "win+shift+j",    # App zeigen und verstecken (geprueft 2026-12-09: frei)
     "taste_zuhoeren": TASTE_ZUHOEREN,
