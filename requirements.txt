@@ -14,3 +14,6 @@ piper-tts
 openwakeword
 keyboard
 pystray
+# Schritt 9 (Runde 9a): die App (Fenster mit WebView2 von Windows) und echte Wortzeiten der Stimme
+pywebview==6.2.1
+onnx==1.23.2

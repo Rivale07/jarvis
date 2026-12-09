@@ -42,3 +42,8 @@ data/test_gedaechtnis/
 data/test_protokoll/
 data/vergleich_6k/
 data/gehirn/
+
+# App (9a): Fenster Daten von WebView2, Fenster Lage, Olivers Einstellungen
+data/app_webview/
+data/app_fenster.json
+data/einstellungen.json
