@@ -19,7 +19,7 @@ Siehe [docs/plan.md](docs/plan.md). Dort steht, welcher Schritt fertig ist.
 | `backend/brain` | Claude Prozess und Modellwahl: Haiku für Kleinkram, Sonnet für Denkaufgaben (`wahl.py`), ein gemeinsames Gespräch |
 | `backend/tts` | Text zu Sprache, lokal |
 | `backend/wakeword` | hört dauernd auf "Hey Jarvis" |
-| `ui` | Fenster mit Text Ein und Ausgabe |
+| `ui` | Die App: Hologramm, Text zur Stimme, Leiste, Einstellungen (läuft in `backend/app.py`, pywebview) |
 | `privat` | Memory und Persona, nicht im Repo |
 
 ## Starten
@@ -31,12 +31,12 @@ Siehe [docs/plan.md](docs/plan.md). Dort steht, welcher Schritt fertig ist.
 
 Voraussetzung: Python 3.12, Claude Code installiert und eingeloggt (`claude` im Terminal).
 
-Läuft Jarvis schon, startet kein zweiter. Ein Start von Hand öffnet dann nur das Fenster.
+Läuft Jarvis schon, startet kein zweiter. Ein Start von Hand zeigt dann nur die App.
 
 ## Autostart
 
 Jarvis startet beim Anmelden an Windows von selbst: ohne Konsolenfenster und ohne Browser Tab.
-Das Fenster öffnet man über das Symbol unten rechts neben der Uhr. Meldungen stehen in `data\logs\jarvis.log`.
+Die App zeigt und versteckt man mit einem Klick aufs Symbol unten rechts neben der Uhr oder mit Win+Shift+J (Startansicht einstellbar). Meldungen stehen in `data\logs\jarvis.log`.
 
 Einschalten (im Projektordner, in PowerShell):
 
@@ -54,7 +54,7 @@ Von Hand geht es auch: `Win + R`, `shell:startup` eingeben, `Jarvis.lnk` lösche
 
     powershell -ExecutionPolicy Bypass -File scripts\desktop_verknuepfung.ps1
 
-Legt `Jarvis.lnk` auf dem Desktop an. Klick: Läuft Jarvis nicht, startet er ohne Konsolenfenster. Läuft er schon, geht nur das Fenster auf.
+Legt `Jarvis.lnk` auf dem Desktop an. Klick: Läuft Jarvis nicht, startet er ohne Konsolenfenster. Läuft er schon, zeigt er nur die App.
 Lässt sich an die Taskleiste anheften. Entfernen: die Verknüpfung löschen.
 Oliver hat sie am 2026-12-06 absichtlich gelöscht. Claude legt sie nicht neu an, nur Oliver selbst, wenn er sie wieder will.
 

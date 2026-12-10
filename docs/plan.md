@@ -196,8 +196,8 @@ Erst funktionieren, dann schön. Der Ablauftest bleibt grün.
 - [x] 9a.6 Hologramm aus der Vorlage, Zustände, Vorschläge sucht und pausiert
 - [x] 9a.7 Kompakte Leiste, Mikro stumm, Bedienung (Klick, Esc, Rechtsklick)
 - [x] 9a.8 Einstellungen (Datei), Editor für Persona und Gedächtnis
-- [ ] 9a.9 Grafikkarte: Ruhe, versteckt, beim Gamen. Messen
-- [ ] 9a.10 Ablauftest erweitert, Schlusslauf, `docs/aufbau.md`, GitHub, Neustart
+- [ ] 9a.9 Grafikkarte: Ruhe, versteckt, beim Gamen. Messen (gebaut. Messen offen: bei gesperrtem PC zeichnet Windows nichts, nachholen sobald entsperrt)
+- [x] 9a.10 Ablauftest erweitert, Schlusslauf, `docs/aufbau.md`, GitHub, Neustart
 - [ ] **10. Werkzeuge** PC Steuerung, Output Ordner, Opus für grosse Aufträge im Hintergrund, Werkzeug Ereignisse in der Anzeige.
   Opus: eigener Claude Prozess, Jarvis meldet sich, wenn er fertig ist, und lässt sich währenddessen normal fragen.
   Vorbereitet in Schritt 6: Gehirne als Liste in `config.py`, die Wahl liefert eine Art "sofort" oder später "hintergrund"

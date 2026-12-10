@@ -24,7 +24,7 @@ Entscheidungen und ihre Gründe stehen in `docs/entscheidungen.md`, der Fahrplan
 | `backend/stt/` | Sprache zu Text (faster-whisper, lokal) |
 | `backend/tts/` | Text zu Sprache (Piper, Stimme Thorsten), Aussprache-Wörterbuch |
 | `backend/wakeword/` | "Hey Jarvis" (openWakeWord) |
-| `backend/brain/` | Das Gehirn: Claude Code ohne Fenster über das Abo, ein Prozess für Haiku und Sonnet. `wahl.py` wählt, wer zuerst antwortet |
+| `backend/brain/` | Das Gehirn: Claude Code ohne Fenster über das Abo, ein Prozess für Haiku und Sonnet (und Opus, nur wenn in der App gewählt, nie aufgewärmt). `wahl.py` wählt, wer zuerst antwortet, oder nimmt das von Hand gewählte Modell |
 | `backend/werkzeuge/` | Eigene Werkzeuge für Claude (Wetter), als kleiner MCP Server |
 
 ### Übrige
@@ -38,7 +38,7 @@ Entscheidungen und ihre Gründe stehen in `docs/entscheidungen.md`, der Fahrplan
 | `backend/protokoll.py` | Ablaufprotokoll, eine Datei pro Tag in `data/protokoll/` (im Test `data/test_protokoll/`) |
 | `backend/tray.py` | Symbol neben der Uhr mit Menü |
 | `backend/logdatei.py` | `data/logs/jarvis.log`, wenn Jarvis ohne Konsole läuft |
-| `ui/` | Das Fenster (HTML/JS), bekommt alles über WebSocket |
+| `ui/` | Die Oberfläche der App (HTML/JS), bekommt alles über WebSocket (siehe "Die App") |
 | `scripts/ablauf_test.py` | Der Ablauftest: spricht mit einer Teststimme und prüft Fenster und Protokoll |
 
 Wer wen benutzt (ohne die Bausteine):
@@ -74,7 +74,7 @@ geschieht danach im Hauptfaden.
 | `sucht` | Claude benutzt ein Werkzeug (Websuche, Wetter) | Sucht im Netz ... |
 | `spricht` | Der erste Satz ist zu hören | Spricht ... |
 | `unterbrochen` | Antwort durch Wake Word, Taste oder Fenster abgebrochen | Unterbrochen. |
-| `pausiert` | Zuhören pausiert (Tray). Getippt geht weiter | Pausiert. |
+| `pausiert` | Zuhören pausiert (Tray, "Mikro stumm" in der App). Getippt geht weiter | Pausiert. |
 | `kein_mikro` | Kein Mikro, Jarvis versucht es weiter | Kein Mikro gefunden. ... |
 
 Während `hoert`, `folgefrage` und `erkennt` unterbricht ein Auslöser nichts (`ablauf.hoert_gerade()`).
@@ -161,6 +161,7 @@ Protokoll (`Antwort abgebrochen, Grund: reden`):
 | `ausloeser` | Wake Word, Taste, Fenster oder Pausieren |
 | `reden` | Oliver redet länger in die Antwort |
 | `stoppwort` | "Stopp", "Sei still", ... während der Antwort |
+| `stopp` | Esc oder Klick aufs Hologramm in der App (9a), wirkt wie das Stoppwort |
 
 Getrennt davon bleiben die Zeichen von Claude: `[RUHE]` (Oliver will nur Ruhe) und `[MERKEN]` /
 `[MERKEN ANTWORT]` (der Gedächtnis-Schreiber soll speichern, bei `[MERKEN ANTWORT]` bekommt er
@@ -176,4 +177,39 @@ zwei Fragen mit (höchstens zwei Hinweise gleichzeitig). Der nie gehörte Teil g
 Über WebSocket, an alle offenen Fenster: `zustand` (Zustand, Text), `status`, `ereignis`, `erkannt`,
 `antwort_start`, `antwort_stueck`, `antwort_gehirn`, `antwort_zeit`, `antwort_unterbrochen`,
 `antwort_verwerfen`, `zeiten`, `still`, `mikro`, `fehler`. Das Fenster schickt `zuhoeren`, `text`
-und `pausieren`. Eine spätere Hologramm-App braucht nur `zustand`.
+und `pausieren`.
+
+Neu seit 9a (die App):
+
+| Nachricht | Inhalt |
+|---|---|
+| `satz` | Ein Satz ist ab `start` (Uhrzeit wie `time.time()`, schon mit der Verzögerung der Ausgabe) zu hören. `woerter`: `[{w, t}]`, Originalwort und Beginn in Sekunden (echte Zeiten von Piper). `dauer`, `zeiten_art` (`echt`, sonst `echt_verteilt` oder `geschaetzt`), `pegel` (Lautstärke der Stimme, 20 Werte pro Sekunde, 0 bis 100) |
+| `antwort_start` | dazu `leise` |
+| `antwort_unterbrochen` | dazu `angezeigt` (genau bis zum letzten gehörten Wort), `satz_nr`, `woerter` (so viele Wörter des angefangenen Satzes waren zu hören), `rest` (nie gesagt, die App zeigt ihn auf Klick) |
+| `ereignis` | bei Werkzeugen dazu `werkzeug`: `netz`, `seite`, `wetter`, `gedaechtnis`, `anderes` (für die Chips) |
+| `pegel` | Mikro beim Zuhören, etwa 12 Mal pro Sekunde, Effektivwert 0 bis 1 |
+| `pausiert` | Mikro stumm an oder aus (gleich wie Pausieren im Tray) |
+| `grafik` | Grafikkarte beschäftigt (Spiel), das Hologramm schläft |
+| `einstellungen`, `einstellung_ok` | alle Einstellungen mit Grenzen, Antwort auf eine Änderung |
+| `editor_liste`, `editor_datei`, `editor_gespeichert` | Editor für Persona, Gedächtnis, Notizen |
+| `gehirn_neustart` | Persona geändert, Gehirn startet im nächsten ruhigen Moment neu |
+
+Die App schickt dazu: `text` mit `leise` und `modell` (`auto`, `haiku`, `sonnet`, `opus`), `stopp` (Esc, Klick
+beim Sprechen), `einstellungen`, `einstellung`, `editor_liste`, `editor_lesen`, `editor_speichern`,
+`protokoll_live`, `beenden`, `sichtbar`. Die Steuerverbindung der App (Python Seite) meldet sich mit
+`hallo` (Rolle `app`) und bekommt `app` Befehle: `zeigen`, `verstecken`, `umschalten`.
+
+## Die App (9a)
+
+| Datei | Aufgabe |
+|---|---|
+| `backend/app.py` | Eigener Prozess mit pywebview (WebView2). Ein rahmenloses Fenster, zwei Ansichten (gross, Leiste), Lage in `data/app_fenster.json`, Win+Shift+J über RegisterHotKey, Schliessen versteckt nur. Endet mit Jarvis |
+| `backend/app_dienst.py` | In Jarvis: startet und bewacht die App, Befehle an sie, Einstellungen, Editor, Pegel, Grafikkarte, Persona Neustart |
+| `backend/einstellungen.py` | Einstellungen in `data/einstellungen.json` (nur Abweichungen), Standard in `config.EINSTELLUNGEN_STANDARD` |
+| `ui/index.html`, `ui/app.js`, `ui/style.css` | Grosse Ansicht, Leiste, Rechtsklick Menü, Einstellungen, Editor. Läuft auch im Browser |
+| `ui/hologramm.js` | Das Hologramm, 1:1 aus `docs/design/hologramm_vorlage.html`, nur angeschlossen (Zustand, Pegel, Wörter, Bildrate, Pause) |
+
+Zustände im Hologramm: `wartet` Ruhe, `hoert` und `folgefrage` Hört zu (echter Pegel), `erkennt` und `denkt`
+Denkt, `spricht` Spricht (Welle bei jedem echten Wort), `unterbrochen` kurz Hört zu, `kein_mikro` und ohne
+Verbindung Kein Mikro, `sucht` und `pausiert` je Vorschlag A oder B (Einstellung). Das Hologramm zeichnet nur in
+der grossen Ansicht, wenn das Fenster sichtbar ist und die Grafikkarte nicht von einem Spiel belegt ist.

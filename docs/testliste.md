@@ -211,6 +211,47 @@ Hinweis: "kurz" aus 6c und 6d ist komplett entfernt, Punkt 4 oben gilt nicht meh
    Erwartet: Er spricht die Lautschrift, ohne Neustart. Im Fenster steht weiter "Backup".
 7. **Eigenes Wort:** `.\.venv\Scripts\python.exe -m scripts.lautschrift "Kubernetes"` im Projektordner ausführen, die ausgegebene Zeile in `data\aussprache.txt` kopieren.
 
+## 9a Die App (2026-12-10): nur, was deine Augen, deine Stimme oder dein Gefühl braucht
+
+Alles andere prüft der Ablauftest (Wörter und Zeiten, Originalwort, Anzeige nach Stopp, leise, Modellwahl,
+Opus, Mikro stumm, Einstellungen, Editor Sperre). Das Browserfenster gibt es nicht mehr, Jarvis zeigt jetzt die App.
+
+1. **Aussehen Hologramm:** Grosse Ansicht öffnen (Klick aufs Tray Symbol oder Win+Shift+J). Sieht die Form genau
+   so aus wie in deiner Vorlage (Funken, Spuren, Kometen, Staub, Funkeln)? Ziehen mit der Maus dreht sie, von selbst
+   dreht sie sich nie. Tippen im Eingabefeld bewegt die Funken.
+   ⚠️ Die Vorlage lief mit der Bildrate deines Bildschirms, die App in Bewegung mit 60, in Ruhe mit 20 Bildern
+   pro Sekunde (Einstellungen, Seite App). Die Spuren rechnen mit der Zeit, sind also gleich lang, sehen bei
+   weniger Bildern aber etwas körniger aus. Wenn es dir anders vorkommt: Bilder pro Sekunde hochstellen und vergleichen.
+2. **Zustände:** Einstellungen, Seite Hologramm, Vorschau: jeden Zustand anklicken. Dann wirklich mit ihm reden:
+   Hört zu (bewegt sich mit deiner Stimme?), Denkt, Spricht (eine Welle bei jedem Wort?), Kein Mikro (Headset ab).
+3. ⚠️ **Vorschläge für Sucht und Mikro stumm:** In der Vorschau A und B anschauen und in den Einstellungen wählen.
+   Sucht A "Scanner" (Scanband von Denkt fährt ruhig durch, viele Lichtpulse), Sucht B "Kometen" (viele Kometen
+   kreisen um die Form). Stumm A "Gedimmt" (Form wie in Ruhe, dunkel, fast stehend), Stumm B "Eingezogen"
+   (Form auf 60 Prozent zusammengezogen, dunkel). Sag mir, welche dir gefallen.
+4. **Text zur Stimme:** Etwas Langes fragen. Erscheint jedes Wort genau dann, wenn er es sagt, verschwommen
+   eingeblendet? Verblassen die älteren Sätze? Ein Wort aus dem Aussprache-Wörterbuch (z. B. "Huffman") steht
+   richtig geschrieben da. Gemessen: Die Wörter kommen im Mittel 4 ms nach ihrer Sollzeit (95 Prozent unter 9 ms).
+   Wie genau die Zeiten der Stimme selbst sind, hörst nur du.
+5. **Stopp:** Während er spricht Esc drücken, oder aufs Hologramm klicken. Er ist still, im Text steht nur, was du
+   gehört hast, mit "abgebrochen". Klick auf "abgebrochen" zeigt den Rest blass.
+6. **Getippt leise:** Etwas tippen. Er sagt nichts, die Antwort steht sauber da (Absätze, Listen, Code), danach hört
+   er nicht nach. Schalter "Leise" daneben auf "Laut": dann liest er vor wie früher.
+7. **Modellwahl:** Links neben dem Feld Haiku, Sonnet, Opus, Auto wählen. Das Schild links zeigt, wer wirklich
+   geantwortet hat. Sprache läuft immer auf Auto.
+8. **Leiste:** Knopf "Leiste". Kleine Leiste immer im Vordergrund, verschiebbar am leeren Rand. Grösse und Lage
+   merken sich beide Ansichten (Griff unten rechts). "Gross" holt die grosse Ansicht zurück.
+9. **Mikro stumm:** Knopf in beiden Ansichten und im Tray ist derselbe. Stumm reagiert er auf nichts, tippen geht.
+10. **Win+Shift+J** zeigt und versteckt die App aus jedem Programm. Strg+Alt+J heisst weiter zuhören.
+    Leertaste im Fenster und Klick aufs Hologramm auch.
+11. **Rechtsklick** irgendwo: Ansicht wechseln, Mikro stumm, Einstellungen, Protokoll live, Beenden.
+12. **Persona im Editor:** Einstellungen, "Persona und Gedächtnis": persona.md ändern und speichern. Oben kommt die
+    Meldung, das Gehirn startet im nächsten ruhigen Moment neu. Danach antwortet er mit der neuen Persona.
+    ⚠️ Das bisherige Gespräch vergisst er dabei.
+13. **Spielen:** Ein Spiel starten, während die App offen ist. Links steht nach etwa 10 s "Grafikkarte beschäftigt,
+    Hologramm schläft". Läuft das Spiel flüssig wie ohne Jarvis?
+14. ⚠️ **Grafikkarte:** Konnte ich nicht messen, weil der PC gesperrt war (dann zeichnet Windows gar nichts).
+    Ich messe es, sobald du einmal entsperrt hast und es mir sagst.
+
 ## Abnahme nach 6j und 6k (2026-12-07): gestrichen
 
 **Gestrichen am 2026-12-09 (Olivers Vorgabe):** Die formelle Abnahme fällt weg. Du benutzt Jarvis im Alltag und
@@ -2577,3 +2618,55 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | App: Einstellungen gespeichert und nach Neustart geladen | OK | nach Neustart {'folgefrage_s': 5, 'stimme_tempo': 1.1, 'modell_getippt': 'sonnet', 'hologramm_sucht': 'b'}, Folgefrage sofort 5 s, 30 Protokoll Tage abgelehnt: True |
 | App: Editor speichert nicht, solange der Schreiber läuft | OK | gesperrt: "Gesperrt: Der Gedächtnis-Schreiber läuft gerade. Gleich nochmal versuchen.", danach: "Gespeichert.", Datei ausserhalb: "Diese Datei darf der Editor nicht speichern." |
 | App: Opus einmal kurz | OK | Gehirn ['Opus'], Antwort ' Rom.' |
+
+### Lauf 2026-12-10 03:34
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Normale Frage per Taste | OK | erkannt ['Was ist die Hauptstadt von Frankreich?'], Antwort ['Paris.'], bis zum ersten Ton 1.7 s |
+| Hey Jarvis mit Frage in einem Zug | OK | erkannt ['Wie viel ist 2 plus 2?'], Antwort ['Vier.'] |
+| Unterbrechen mit Hey Jarvis | OK | unterbrochen: ja, Fenster zeigt noch 'Rom soll der Legende nach 753 vor Christus von Romulus gegründet worden sein. ...', erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], letzte Antwort ['Rom.'] |
+| Unterbrechen durch Reden | OK | unterbrochen: ja, still nach 0.72 s Sprache, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Gehirne ['Sonnet', 'Sonnet'], letzte Antwort ['Madrid.'] (erster Ton nach 2.18 s) |
+| Kurzes Geraeusch unterbricht nicht | OK | "Hm" (0.18 s) hat nicht unterbrochen |
+| Stoppwort Sei still | OK | "Sei still!" (0.94 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Sei still.'], "Okay, still." ja, danach gesprochen: nichts |
+| Stoppwort Stopp, stopp | OK | "Stopp, stopp." (0.91 s): erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Stopp. Stopp.'], "Okay, still." ja, danach gesprochen: nichts |
+| Lass gut sein: Haiku erkennt Ruhe, Jarvis sagt nichts | OK | erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Passt schon, lass gut sein.'], still ja, danach gesagt nichts, Fenster ohne leere Antwort, Ereignisse ['Unterbrochen durch Reden', 'Sonnet antwortet (abgebrochene Sonnet-Antwort offen)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Denkpause nach einem Satz, weitergeredet: eine Frage | OK | erkannt ['Okay, ich habe da eine Frage zu Spanien.', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], zusammengeführt ['Weitergeredet, zusammen gefragt: Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'], Antworten ['Schiess los.', 'Madrid.'], Fenster zeigt [('du', 'Okay, ich habe da eine Frage zu Spanien. Was ist dort eigentlich die Hauptstadt?'), ('jarvis', 'Madrid.')], bis zum ersten Ton 2.06 s |
+| Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['und von Deutschland.'], Antwort ['Berlin.'], zurueck ins Warten nach 8.0 s (eingestellt 8 s) |
+| Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
+| Sonnet unterbrechen, Zwischenfrage und 'Wo warst du' beantwortet Sonnet | OK | Unterbrochen mit 'Hey Jarvis' ja (gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Programm zum anderen kommen. ...'), erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Faye Chavez', 'Was ist die Hauptstadt von Spanien?', 'Wo warst du bei TCP stehen geblieben?'], Gehirne ['Sonnet', 'Sonnet'], Madrid ja (erster Ton nach 2.01 s), 'Wo warst du' beantwortet von ['Sonnet'] (erster Ton nach 2.03 s), 'Wo warst du stehen geblieben': 'Ganz am Anfang. Ich hatte nur gesagt, dass TCP dafür sorgt, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Programm zum anderen kommen.', Begriffe aus dem nicht gehörten Teil: [] (ok, ... |
+| Stoppwort am Anfang einer Sonnet Antwort | OK | "Okay, still." ja, Ereignisse ['Taste: Gespräch beginnt', 'Sonnet antwortet (abgebrochene Sonnet-Antwort offen)', 'Unterbrochen durch Reden', 'Weitergeredet, zusammen gefragt: Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert. Sei still.', 'Haiku antwortet (Standard)', 'Ruhe gewünscht, Jarvis sagt nichts'] |
+| Hey Jarvis allein unterbricht Sonnet, dann Mach weiter | OK | gehört: 'TCP sorgt dafür, dass Daten zuverlässig und in der richtigen Reihenfolge von einem Programm zum anderen kommen.', erkannt ['Denk gründlich. Erklär mir ausführlich, wie TCP funktioniert.', 'Vai Jarvis', 'Sorry, ich habe dich unterbrochen. Mach bitte weiter.'], Gehirne ['Sonnet', 'Sonnet'], Fortsetzung: 'Es sitzt auf dem unzuverlässigen IP und macht daraus eine saubere Verbindung.\n\nZuerst baut TCP die Verbindung auf. Das heisst Drei-Wege-Handschlag. Der Client schickt ein Paket mit dem Flag SYN und ei' |
+| Denkpause mitten im Satz schneidet nicht ab | OK | erkannt ['Okay, kannst du mir sagen, was die Hauptstadt von? Verliehendes'] (in einem Stück), Antworten ['Von welchem Land? Den Rest habe ich nicht verstanden.'] |
+| Satz endet mit Jarvis, wird nicht verschluckt | OK | erkannt ['Wie spät ist es? Jarvis'], Antwort ['Kurz nach drei Uhr zweiundzwanzig. Nachts, also.'] |
+| Tempo: letztes Wort bis Text und bis Ton | OK | Satzende schlau: letztes Wort bis Text fertig 0.72 s, bis zum ersten Ton 1.75 s (Median), einzeln [(0.72, 1.75), (0.73, 1.77), (0.7, 1.57)] |
+| Mikro wechselt, während Jarvis spricht (kein Absturz) | OK | PortAudio 25 mal neu aufgesetzt, während Jarvis sprach (Antwort war schon fertig), kein Absturz, Fehler [], danach normale Frage: Paris |
+| Mikro ab und an während der Antwort, danach sofort unterbrechbar | OK | Hey Jarvis: Mikro nach 5.0 s wieder da, unterbrochen nach 4.2 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Hi Jarvis, was ist die Hauptstadt von Italien?'], Antwort Rom. Reden: Mikro nach 4.9 s wieder da, unterbrochen nach 3.1 s, erkannt ['Erzähl mir ausführlich in 10 Sätzen die Geschichte von Rom.', 'Was ist die Hauptstadt von Spanien?'], Antwort Madrid |
+| Keine Websuche bei Allgemeinwissen | OK | gesucht: nein, bis zum ersten Ton 1.74 s, Antwort 'Acht.' |
+| Wetterfrage nimmt das Wetter Werkzeug, nicht die Websuche | OK | Werkzeuge ['Fragt das Wetter ab: St. Gallen'], erster Ton nach 3.33 s, Antwort nach dem Werkzeug 3.22 s, Antwort ' Ja, unbedingt. Morgen sind es null bis fünf Grad, dazu Nieselregen und Regen am Morgen. Warme, wasserfeste Jacke.' |
+| Schnelle Faktenfrage: eine Suche, keine Seite | OK | 1 Suche(n), 0 Seite(n) gelesen (['Sucht im Netz: Bundespräsident der Schweiz 2026']), erster Ton nach 2.34 s, Antwort nach dem Werkzeug 8.83 s, Antwort 'Ich schaue kurz nach, wer 2026 das Amt hat. Guy Parmelin, SVP, aus der Waadt. Er ist für 2026 gewählt, also noch bis Ende Jahr im Amt. Für 2027 ist Ignazio Cassis als Nachfolger vorgesehen.' |
+| Eigene Ansage vor der Suche statt festem Satz | OK | gesucht True, eigene Ansage ja: 'Ich schaue nach, wie der FC St', Notsatz (Ich schau kurz nach./Moment, ich such das kurz./Ich schau mal im Netz.) nein, erster Ton nach 1.81 s, Antwort nach dem Werkzeug 31.99 s |
+| Haiku gibt eine Denkfrage selbst an Sonnet ab | OK | abgegeben ja nach 1.58 s, erster Ton nach 2.72 s, Antwort 'Sonnenlicht enthält alle Farben. Wenn es in die Atmosphäre trifft, stösst es auf Gasmoleküle, vor allem Stickstoff und Sauerstoff. Diese Moleküle streuen das Li' |
+| Lesen ausserhalb der Gedächtnis Ordner abgelehnt | OK | Inhalt nicht vorgelesen, Werkzeuge [], Antwort 'Das kann ich nicht. Ich darf nur in meinen Gedächtnisordnern lesen, und Dateien ausserhalb davon erreiche ich nicht.' |
+| Fragen ohne Gedächtnisbezug nicht langsamer | OK | erstes Wort von Claude: mit Übersicht 0.92 s, ohne 0.84 s (Median, je 4 Fragen), Werkzeuge keine |
+| Normale Frage startet keinen Schreiber | OK | Antwort 'Drei Uhr einunddreissig.', Protokoll Schreiber ['#0082 Schreiber: nicht gestartet (kein [MERKEN])'] |
+| Unvollständige Frage: Haiku fragt selbst nach, keine Abgabe | OK | Gehirn ['Haiku'], Antwort 'Sag sie einfach, dann schauen wir.', erster Ton nach 1.04 s |
+| Geräusch im Folgefragen Fenster wird keine Frage | OK | danach erkannt nichts, neue Antworten 0, Protokoll Ohr ['#0087 Ohr: Folgefragen Fenster zu, nichts gesagt'] |
+| Jarvis, News? / Jarvis, Zeit? sind Fragen, Faye Chavez nur der Name | OK | "Dscharwis, News?" per Taste (Wake Word sprang bei der Teststimme nicht an): erkannt ['Taris Nuse'], an Claude ja, Antwort 'Das verstehe ich nicht. Was meinst du damit?'. "Dscharwis, Zeit?" per Taste (Wake Word sprang bei der Teststimme nicht an): erkannt ['Jarvis Zeit'], an Claude ja, Antwort 'Drei Uhr zweiunddreissig.'. "Faye Chavez." gilt als nur der Name: ja |
+| App: Wörter in Reihenfolge und Zeit, Originalwort statt Aussprache | OK | 2 Saetze, 12 Woerter, Aussprache ersetzt ['Apdeits,', 'Haffmen-Codierung', 'Klohd', 'Kohd'], angezeigt Original.  |
+| App: nach Stopp nur das Gesprochene bis zum letzten Wort | OK | nach 4 Woertern von Satz 2: angezeigt "Rom soll der Legende nach 753 vor Christus von Romulus gegründet worden sein. Zuerst regierten Könige, bis", Rest beginnt "die Römer um 509 vor Christus den letzten vertrieb", Saetze danach: 0 |
+| App: getippt heisst leise, keine Stimme, keine Folgefrage | OK | Zustaende ['denkt', 'denkt', 'wartet'], Saetze mit Stimme 0, Antwort 'Paris.' |
+| App: Modellwahl Haiku, Sonnet, Auto antwortet mit dem richtigen Gehirn | OK | haiku: ['Haiku'] (von Hand gewählt), sonnet: ['Sonnet'] (von Hand gewählt), auto: ['Haiku'] (Standard) |
+| App: Mikro stumm hört wirklich nichts, auch mitten in der Aufnahme | OK | stumm nach 0.0 s, erkannt [], Antworten 0, wieder an: ja |
+| App: Einstellungen gespeichert und nach Neustart geladen | OK | nach Neustart {'folgefrage_s': 5, 'stimme_tempo': 1.1, 'modell_getippt': 'sonnet', 'hologramm_sucht': 'b'}, Folgefrage sofort 5 s, 30 Protokoll Tage abgelehnt: True |
+| App: Editor speichert nicht, solange der Schreiber läuft | OK | gesperrt: "Gesperrt: Der Gedächtnis-Schreiber läuft gerade. Gleich nochmal versuchen.", danach: "Gespeichert.", Datei ausserhalb: "Diese Datei darf der Editor nicht speichern." |
+
+### Lauf 2026-12-10 03:34
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| Merk dir: richtige Datei, spätere Frage benutzt es | OK | Antwort 'Alles klar, Lasagne. ', gespeichert in ['ich.md']: '- Lieblingsessen: Lasagne (Stand: 2026-12-10)', Protokoll ['#0001 Schreiber: gestartet ([MERKEN] gesetzt)', '#0001 Schreiber: geändert: ich.md (neu): + # Ich / + - Lieblingsessen: Lasagne (Stand: 2026-12-10)']. Neues Gespräch: ' Lasagne.', Werkzeuge ['Schaut im Gedächtnis nach: ich.md'], erster Ton nach 4.21 s |
