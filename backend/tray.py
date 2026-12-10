@@ -52,8 +52,9 @@ def starten(fenster_oeffnen: Callable[[], None], pausieren: Callable[[bool], Non
         beenden()
 
     menue = pystray.Menu(
-        pystray.MenuItem("Fenster öffnen", lambda s, e: fenster_oeffnen(), default=True),
-        pystray.MenuItem(lambda e: "Zuhören fortsetzen" if _pausiert else "Zuhören pausieren", umschalten),
+        # 9a: Klick aufs Symbol zeigt oder versteckt die App (Standard Eintrag)
+        pystray.MenuItem("App zeigen / verstecken", lambda s, e: fenster_oeffnen(), default=True),
+        pystray.MenuItem(lambda e: "Mikro wieder an" if _pausiert else "Mikro stumm", umschalten),
         pystray.MenuItem("Ablaufprotokoll live", lambda s, e: _protokoll_live()),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Jarvis beenden", schluss),

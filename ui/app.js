@@ -3,8 +3,9 @@
 // Den Port haengt Jarvis an die Adresse an (?port=...), er steht nur in backend/config.py.
 // Laeuft auch ohne die App im Browser (dann ohne Fenster Knoepfe).
 
-const PARAM = new URLSearchParams(location.search);
-const port = PARAM.get("port") || "8765";
+// Die App gibt den Port nach "#" mit (pywebview kodiert ein "?" in Dateiadressen kaputt), der Browser nach "?"
+const PARAM = new URLSearchParams(location.search || location.hash.slice(1));
+const port = PARAM.get("port") || new URLSearchParams(location.hash.slice(1)).get("port") || "8765";
 const $ = (id) => document.getElementById(id);
 const koerper = document.body;
 
@@ -304,8 +305,15 @@ function zeitenZeigen(d) {
   const z = $("zeiten");
   z.innerHTML = "";
   const gesamt = document.createElement("b");
-  gesamt.textContent = `Bis zum ersten Ton: ${s(d.gesamt)}`;
-  gesamt.className = d.gesamt !== null && d.gesamt <= 2 ? "gut" : "langsam";
+  if (d.stimme === null && d.gesamt === null && aktuell && aktuell.leise) {
+    // leise: es gibt keinen Ton, also die Zeit bis zum ersten Text
+    gesamt.textContent = `Text nach ${s(d.claude)}`;
+    gesamt.className = d.claude !== null && d.claude <= 2 ? "gut" : "langsam";
+    teile.length = 0;
+  } else {
+    gesamt.textContent = `Bis zum ersten Ton: ${s(d.gesamt)}`;
+    gesamt.className = d.gesamt !== null && d.gesamt <= 2 ? "gut" : "langsam";
+  }
   z.append(gesamt, document.createElement("br"), document.createTextNode(teile.join(" + ")));
 }
 
@@ -723,6 +731,7 @@ document.querySelectorAll("#einst-kopf nav button").forEach((b) => b.addEventLis
   document.querySelectorAll("#einst-kopf nav button").forEach((x) => x.classList.toggle("an", x === b));
   document.querySelectorAll("#einst-inhalt .seite").forEach((s) => s.classList.toggle("an", s.dataset.seite === b.dataset.tab));
   koerper.classList.toggle("editor-breit", b.dataset.tab === "editor");
+  koerper.classList.toggle("einst-schmal", b.dataset.tab === "hologramm");
   if (b.dataset.tab === "editor") senden({ typ: "editor_liste" });
   if (b.dataset.tab !== "hologramm") vorschauEnde();
 }));

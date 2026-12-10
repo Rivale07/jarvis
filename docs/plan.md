@@ -190,12 +190,12 @@ Erst funktionieren, dann schön. Der Ablauftest bleibt grün.
 - [x] 9a.0 Sicherung `D:\Jarvis-Sicherung\9a`, `scripts/vorlesen_probe.py` gelöscht, Abnahme gestrichen (Alltag mit Protokollen), Protokolle 90 Tage
 - [x] 9a.1 `docs/konzept_app.md`: alle Interface Ideen mit Schritt, auch das Verworfene
 - [x] 9a.2 Technik: Proben, Entscheidung (pywebview mit WebView2, eigener Prozess, siehe entscheidungen.md)
-- [ ] 9a.3 App Hülle: Fenster, zwei Ansichten, Tray, Win+Shift+J, kein Doppelstart
+- [x] 9a.3 App Hülle: Fenster, zwei Ansichten, Tray, Win+Shift+J, kein Doppelstart
 - [x] 9a.4 Backend schickt mehr: Wort Zeiten, Pegel Mikro und Stimme, Originalwörter (dazu leise, Modellwahl, Stopp, Einstellungen, Editor Sperre, Persona Neustart)
-- [ ] 9a.5 Grosse Ansicht mit Text Wort für Wort, Getippt heisst leise, Modellwahl, Opus
-- [ ] 9a.6 Hologramm aus der Vorlage, Zustände, Vorschläge sucht und pausiert
-- [ ] 9a.7 Kompakte Leiste, Mikro stumm, Bedienung (Klick, Esc, Rechtsklick)
-- [ ] 9a.8 Einstellungen (Datei), Editor für Persona und Gedächtnis
+- [x] 9a.5 Grosse Ansicht mit Text Wort für Wort, Getippt heisst leise, Modellwahl, Opus
+- [x] 9a.6 Hologramm aus der Vorlage, Zustände, Vorschläge sucht und pausiert
+- [x] 9a.7 Kompakte Leiste, Mikro stumm, Bedienung (Klick, Esc, Rechtsklick)
+- [x] 9a.8 Einstellungen (Datei), Editor für Persona und Gedächtnis
 - [ ] 9a.9 Grafikkarte: Ruhe, versteckt, beim Gamen. Messen
 - [ ] 9a.10 Ablauftest erweitert, Schlusslauf, `docs/aufbau.md`, GitHub, Neustart
 - [ ] **10. Werkzeuge** PC Steuerung, Output Ordner, Opus für grosse Aufträge im Hintergrund, Werkzeug Ereignisse in der Anzeige.

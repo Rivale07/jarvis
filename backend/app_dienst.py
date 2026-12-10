@@ -45,7 +45,7 @@ async def app_wachen(zeigen: str | None) -> None:
     _zeigen_offen = zeigen
     neustarts: list[float] = []
     while not _schluss:
-        befehl = [_python(), "-m", "backend.app", "--port", str(config.WS_PORT), "--eltern", str(os.getpid())]
+        befehl = [_python(), "-u", "-m", "backend.app", "--port", str(config.WS_PORT), "--eltern", str(os.getpid())]
         try:
             _prozess = subprocess.Popen(befehl, cwd=WURZEL,
                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

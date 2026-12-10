@@ -370,7 +370,7 @@ def main() -> None:
     _lage_laden()
     lage = _lage[_ansicht]
     fenster = webview.create_window(
-        "Jarvis", url=f"{UI.as_uri()}?port={args.port}&app=1", js_api=Schnittstelle(),
+        "Jarvis", url=f"{UI.as_uri()}#port={args.port}&app=1", js_api=Schnittstelle(),
         width=int(lage["w"]), height=int(lage["h"]), min_size=MIN_GROESSE["leiste"],
         frameless=True, easy_drag=False, hidden=True, background_color="#01040a", text_select=True)
     daten = Path(config.APP_DATEN)
