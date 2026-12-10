@@ -493,6 +493,193 @@ async def fall_pause(f: Fenster):
         f'waehrend Pause: {"FAELSCHLICH zugehoert" if gehoert else "nichts passiert"}, fortsetzen: {"ok" if w else "NEIN"}'
 
 
+# ---------------------------------------------------------------- 9a: die App
+
+async def _schicken(daten: dict) -> None:
+    async with connect(f"ws://127.0.0.1:{PORT}") as ws:
+        await ws.send(json.dumps(daten))
+        await asyncio.sleep(0.2)
+
+
+async def _getippt(f: Fenster, text: str, leise: bool, modell: str = "auto", sekunden: float = 120):
+    """Getippt wie in der App (mit leise und Modell). Gibt die Marke zurueck, wartet bis zum Ende."""
+    m = f.marke()
+    await _schicken({"typ": "text", "text": text, "leise": leise, "modell": modell})
+    await f.warten(m, lambda d: d["typ"] in ("zeiten", "fehler"), sekunden)
+    return m
+
+
+async def fall_woerter(f: Fenster):
+    """Woerter kommen in der richtigen Reihenfolge und Zeit, als Originalwoerter (nicht die Aussprache)."""
+    from backend.tts import aussprache
+    m = await _getippt(f, "Sag genau diesen Satz und sonst nichts: Claude Code hilft dir bei Updates, "
+                          "und Huffman-Codierung spart seit 1952 Platz.", leise=False)
+    await _bis_wartet(f, m, config.FOLGEFRAGE_S + 30)
+    saetze = f.ab(m, "satz")
+    antwort = (f.antworten(m) or [""])[-1]
+    fehler = []
+    if not saetze:
+        return False, f"keine Saetze mit Woertern, Antwort {antwort!r}"
+    for i, s in enumerate(saetze):
+        if s["nr"] != i:
+            fehler.append(f"Satz {i} hat Nummer {s['nr']}")
+        zeiten = [w["t"] for w in s["woerter"]]
+        if zeiten != sorted(zeiten) or zeiten[-1] > s["dauer"]:
+            fehler.append(f"Zeiten nicht aufsteigend oder zu lang in Satz {i}: {zeiten} / {s['dauer']}")
+        if " ".join(w["w"] for w in s["woerter"]) != " ".join(s["text"].split()):
+            fehler.append(f"Woerter nicht der Originalsatz: {s['text']!r}")
+        if s["zeiten_art"] != "echt":
+            fehler.append(f"Satz {i}: Zeiten {s['zeiten_art']}")
+        if i and s["start"] < saetze[i - 1]["start"] + saetze[i - 1]["dauer"] - 0.05:
+            fehler.append(f"Satz {i} beginnt, bevor Satz {i - 1} fertig ist")
+    gesprochen = aussprache.anwenden(antwort)
+    ersetzt = {w for w in gesprochen.split() if w not in antwort.split()}
+    angezeigt = {w["w"] for s in saetze for w in s["woerter"]}
+    if ersetzt & angezeigt:
+        fehler.append(f"Aussprache in der Anzeige: {sorted(ersetzt & angezeigt)}")
+    return not fehler, (f"{len(saetze)} Saetze, {sum(len(s['woerter']) for s in saetze)} Woerter, "
+                        f"Aussprache ersetzt {sorted(ersetzt)[:6]}, angezeigt Original. " + "; ".join(fehler))
+
+
+async def fall_unterbrochen_anzeige(f: Fenster):
+    """Nach Stopp (Esc in der App) steht nur da, was gesprochen war: bis zum letzten gehoerten Wort."""
+    m = f.marke()
+    await _schicken({"typ": "text", "text": SAETZE["rom_lang"], "leise": False})
+    zweiter = await f.warten(m, lambda d: d["typ"] == "satz" and d["nr"] == 1, 60)
+    if not zweiter:
+        return False, "kein zweiter Satz"
+    ziel = zweiter["start"] + zweiter["woerter"][min(3, len(zweiter["woerter"]) - 1)]["t"] + 0.1
+    await asyncio.sleep(max(0, ziel - time.time()))
+    await _schicken({"typ": "stopp"})
+    u = await f.warten(m, lambda d: d["typ"] == "antwort_unterbrochen", 10)
+    w = await f.zustand(m, "wartet", 10)
+    if not u:
+        return False, "nicht unterbrochen"
+    erster = f.ab(m, "satz")[0]["text"]
+    teil = " ".join(zweiter["text"].split()[:u["woerter"]])
+    ok = (u["satz_nr"] == 1 and 3 <= u["woerter"] <= len(zweiter["woerter"]) - 1
+          and u["angezeigt"] == f"{erster} {teil}" and u["rest"] and not u["rest"].startswith(teil)
+          and w is not None and not f.ab(m, "satz")[2:])
+    return ok, (f'nach {u["woerter"]} Woertern von Satz 2: angezeigt "{_kurz(u["angezeigt"], 160)}", '
+                f'Rest beginnt "{u["rest"][:50]}", Saetze danach: {len(f.ab(m, "satz")) - 2}')
+
+
+async def fall_leise(f: Fenster):
+    """Getippt heisst leise: keine Stimme, kein Mithoeren, kein Folgefragen Fenster, Text kommt."""
+    m = await _getippt(f, SAETZE["frankreich"], leise=True)
+    w = await f.zustand(m, "wartet", 15)
+    zustaende = [d["zustand"] for d in f.ab(m, "zustand")]
+    start = next(iter(f.ab(m, "antwort_start")), {})
+    antwort = (f.antworten(m) or [""])[-1]
+    ok = (w is not None and start.get("leise") is True and not f.ab(m, "satz") and "spricht" not in zustaende
+          and "folgefrage" not in zustaende and "hoert" not in zustaende and enthaelt(antwort, "paris"))
+    return ok, f"Zustaende {zustaende}, Saetze mit Stimme {len(f.ab(m, 'satz'))}, Antwort {antwort!r}"
+
+
+async def fall_modellwahl(f: Fenster):
+    """Modellwahl fuer Getipptes: Haiku, Sonnet und Auto antworten mit dem richtigen Gehirn."""
+    ergebnis, ok = [], True
+    for modell, erwartet, grund in (("haiku", "Haiku", "von Hand gewählt"), ("sonnet", "Sonnet", "von Hand gewählt"),
+                                    ("auto", "Haiku", None)):
+        m = await _getippt(f, SAETZE["deutschland"].replace("Und von", "Was ist die Hauptstadt von"), leise=True,
+                           modell=modell)
+        await _bis_wartet(f, m, 20)
+        start = next(iter(f.ab(m, "antwort_start")), {})
+        gut = f.gehirne(m) == [erwartet] and (grund is None or start.get("grund") == grund)
+        ok = ok and gut
+        ergebnis.append(f"{modell}: {f.gehirne(m)} ({start.get('grund')})")
+    return ok, ", ".join(ergebnis)
+
+
+async def fall_opus(f: Fenster):
+    """Opus einmal mit einer kurzen Frage (Limit schonen)."""
+    m = await _getippt(f, "Antworte mit einem Wort: Was ist die Hauptstadt von Italien?", leise=True, modell="opus",
+                       sekunden=180)
+    await _bis_wartet(f, m, 20)
+    antwort = (f.antworten(m) or [""])[-1]
+    return f.gehirne(m) == ["Opus"] and enthaelt(antwort, "rom"), f"Gehirn {f.gehirne(m)}, Antwort {antwort!r}"
+
+
+async def fall_stumm_aufnahme(f: Fenster):
+    """Mikro stumm (Knopf in der App) waehrend Jarvis zuhoert: Aufnahme endet sofort, nichts wird gehoert."""
+    from backend import main
+    m = f.marke()
+    main.ausloesen("Taste")
+    if not await f.zustand(m, "hoert", 3):
+        return False, "Taste: hoert nicht zu"
+    sagen("rom_lang")
+    await asyncio.sleep(1.2)
+    t = time.perf_counter()
+    await _schicken({"typ": "pausieren", "an": True})
+    p = await f.zustand(m, "pausiert", 3)
+    await asyncio.sleep(4)
+    erkannt = f.erkannt(m)
+    antworten = f.ab(m, "antwort_start")
+    await _schicken({"typ": "pausieren", "an": False})
+    w = await f.zustand(m, "wartet", 5)
+    ok = p is not None and not erkannt and not antworten and w is not None
+    return ok, (f"stumm nach {round(p['_zeit'] - t, 2) if p else '?'} s, erkannt {erkannt}, "
+                f"Antworten {len(antworten)}, wieder an: {'ja' if w else 'NEIN'}")
+
+
+async def fall_einstellungen(f: Fenster):
+    """Einstellungen werden gespeichert und nach einem Neustart (Datei neu gelesen) wieder geladen."""
+    from backend import einstellungen
+    neu = {"folgefrage_s": 5, "stimme_tempo": 1.1, "modell_getippt": "sonnet", "hologramm_sucht": "b"}
+    for k, v in neu.items():
+        await _schicken({"typ": "einstellung", "schluessel": k, "wert": v})
+    await asyncio.sleep(0.5)
+    sofort = config.FOLGEFRAGE_S
+    einstellungen.laden()                     # wie nach einem Neustart: aus der Datei
+    geladen = {k: einstellungen.wert(k) for k in neu}
+    falsch_abgelehnt = einstellungen.setzen("protokoll_tage", 30)[0]
+    for k in neu:                             # zurueck auf Standard
+        einstellungen.setzen(k, config.EINSTELLUNGEN_STANDARD[k])
+    ok = geladen == neu and sofort == 5 and not falsch_abgelehnt and config.FOLGEFRAGE_S == config.EINSTELLUNGEN_STANDARD["folgefrage_s"]
+    return ok, f"nach Neustart {geladen}, Folgefrage sofort {sofort} s, 30 Protokoll Tage abgelehnt: {not falsch_abgelehnt}"
+
+
+async def fall_editor_sperre(f: Fenster):
+    """Speichern im Editor ist gesperrt, solange der Gedaechtnis-Schreiber laeuft."""
+    from backend import gedaechtnis
+    datei = Path(config.GEDAECHTNIS_ORDNER) / "editor_test.md"
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    datei.write_text("# Test\n", encoding="utf-8")
+    antworten = []
+
+    async def speichern(text):
+        async with connect(f"ws://127.0.0.1:{PORT}") as ws:
+            await ws.send(json.dumps({"typ": "editor_speichern", "pfad": "gedaechtnis/editor_test.md", "text": text}))
+            while True:
+                d = json.loads(await asyncio.wait_for(ws.recv(), 10))
+                if d["typ"] == "editor_gespeichert":
+                    return d
+    gedaechtnis._dateien_lock.acquire()       # wie waehrend eines Schreiber Auftrags
+    try:
+        antworten.append(await speichern("# Gesperrt\n"))
+    finally:
+        gedaechtnis._dateien_lock.release()
+    nach_sperre = datei.read_text(encoding="utf-8")
+    antworten.append(await speichern("# Frei\n"))
+    nachher = datei.read_text(encoding="utf-8")
+    aussen = await speichern_aussen()
+    datei.unlink(missing_ok=True)
+    await asyncio.to_thread(gedaechtnis.warten, 180)   # die Uebersicht nach dem Speichern, wie im Alltag
+    ok = (not antworten[0]["ok"] and nach_sperre == "# Test\n" and antworten[1]["ok"] and nachher == "# Frei\n"
+          and not aussen["ok"])
+    return ok, (f'gesperrt: "{antworten[0]["meldung"]}", danach: "{antworten[1]["meldung"]}", '
+                f'Datei ausserhalb: "{aussen["meldung"]}"')
+
+
+async def speichern_aussen():
+    async with connect(f"ws://127.0.0.1:{PORT}") as ws:
+        await ws.send(json.dumps({"typ": "editor_speichern", "pfad": "gedaechtnis/../../../backend/config.md", "text": "x"}))
+        while True:
+            d = json.loads(await asyncio.wait_for(ws.recv(), 10))
+            if d["typ"] == "editor_gespeichert":
+                return d
+
+
 async def _sonnet_spricht(f: Fenster, m: int) -> dict | None:
     """Startet eine lange Sonnet Antwort und wartet, bis sie gesprochen wird."""
     from backend import main
@@ -1275,6 +1462,15 @@ FAELLE = {
     "merken_antwort": ("Faktenfrage, dann Merk dir das: Inhalt gespeichert", fall_merken_antwort, None),
     "merken_anweisung": ("Anweisung in Jarvis' Antwort führt der Schreiber nie aus", fall_merken_anweisung, None),
     "merken_ehrlich": ("Merken 5 Mal: nie ein fertiges Ergebnis behauptet", fall_merken_ehrlich, None),
+    # 9a: die App
+    "woerter": ("App: Wörter in Reihenfolge und Zeit, Originalwort statt Aussprache", fall_woerter, None),
+    "unterbrochen_anzeige": ("App: nach Stopp nur das Gesprochene bis zum letzten Wort", fall_unterbrochen_anzeige, None),
+    "leise": ("App: getippt heisst leise, keine Stimme, keine Folgefrage", fall_leise, None),
+    "modellwahl": ("App: Modellwahl Haiku, Sonnet, Auto antwortet mit dem richtigen Gehirn", fall_modellwahl, None),
+    "opus": ("App: Opus einmal kurz", fall_opus, None),
+    "stumm_aufnahme": ("App: Mikro stumm hört wirklich nichts, auch mitten in der Aufnahme", fall_stumm_aufnahme, None),
+    "einstellungen": ("App: Einstellungen gespeichert und nach Neustart geladen", fall_einstellungen, None),
+    "editor_sperre": ("App: Editor speichert nicht, solange der Schreiber läuft", fall_editor_sperre, None),
 }
 
 # Teure Faelle (Testregel ab 2026-12-03): laufen nur, wenn ihr Teil geaendert wurde, auch im Schlusslauf.
@@ -1282,7 +1478,8 @@ FAELLE = {
 TEUER = {"suche_news": "news", "merken": "gedaechtnis", "vergessen": "gedaechtnis",
          "suche_nicht_merken": "gedaechtnis", "streichen": "gedaechtnis", "notieren": "gedaechtnis",
          "nebenbei": "gedaechtnis", "rueckfrage": "gedaechtnis", "merken_antwort": "gedaechtnis",
-         "merken_anweisung": "gedaechtnis", "merken_ehrlich": "gedaechtnis"}
+         "merken_anweisung": "gedaechtnis", "merken_ehrlich": "gedaechtnis",
+         "opus": "opus"}     # 9a: Opus nur einmal, wegen dem Limit
 
 
 def _test_gedaechtnis() -> None:

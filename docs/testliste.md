@@ -2562,3 +2562,18 @@ Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende 
 | Pausieren | OK | waehrend Pause: nichts passiert, fortsetzen: ok |
 | Tempo: letztes Wort bis Text und bis Ton | OK | Satzende schlau: letztes Wort bis Text fertig 0.75 s, bis zum ersten Ton 1.95 s (Median), einzeln [(0.73, 1.86), (0.75, 1.95), (0.95, 2.09)] |
 | Folgefrage ohne Wake Word | OK | Folgefrage erkannt ['und von Deutschland.'], Antwort ['Berlin'], zurueck ins Warten nach 7.9 s (eingestellt 8 s) |
+
+### Lauf 2026-12-10 03:17
+
+Einstellungen: Unterbrechen durch Reden an (ab 0.5 s), Folgefrage 8 s, Satzende schlau
+
+| Fall | Ergebnis | Details |
+|---|---|---|
+| App: Wörter in Reihenfolge und Zeit, Originalwort statt Aussprache | OK | 2 Saetze, 12 Woerter, Aussprache ersetzt ['Apdeits,', 'Haffmen-Codierung', 'Klohd', 'Kohd'], angezeigt Original.  |
+| App: nach Stopp nur das Gesprochene bis zum letzten Wort | OK | nach 4 Woertern von Satz 2: angezeigt "Rom soll 753 vor Christus gegründet worden sein, der Legende nach von", Rest beginnt "Romulus. Zuerst regierten Könige, bis die Römer 50", Saetze danach: 0 |
+| App: getippt heisst leise, keine Stimme, keine Folgefrage | OK | Zustaende ['denkt', 'denkt', 'wartet'], Saetze mit Stimme 0, Antwort 'Paris.' |
+| App: Modellwahl Haiku, Sonnet, Auto antwortet mit dem richtigen Gehirn | OK | haiku: ['Haiku'] (von Hand gewählt), sonnet: ['Sonnet'] (von Hand gewählt), auto: ['Haiku'] (Standard) |
+| App: Mikro stumm hört wirklich nichts, auch mitten in der Aufnahme | OK | stumm nach 0.0 s, erkannt [], Antworten 0, wieder an: ja |
+| App: Einstellungen gespeichert und nach Neustart geladen | OK | nach Neustart {'folgefrage_s': 5, 'stimme_tempo': 1.1, 'modell_getippt': 'sonnet', 'hologramm_sucht': 'b'}, Folgefrage sofort 5 s, 30 Protokoll Tage abgelehnt: True |
+| App: Editor speichert nicht, solange der Schreiber läuft | OK | gesperrt: "Gesperrt: Der Gedächtnis-Schreiber läuft gerade. Gleich nochmal versuchen.", danach: "Gespeichert.", Datei ausserhalb: "Diese Datei darf der Editor nicht speichern." |
+| App: Opus einmal kurz | OK | Gehirn ['Opus'], Antwort ' Rom.' |
