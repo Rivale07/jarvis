@@ -3,7 +3,6 @@
 import glob
 import os
 import site
-import subprocess
 import threading
 
 import numpy as np
@@ -36,29 +35,28 @@ def laden() -> None:
     erkennen(np.zeros(config.SAMPLERATE, dtype=np.int16).tobytes())
 
 
-def _grafikkarte_last() -> int | None:
-    """Wie beschaeftigt die Grafikkarte gerade ist, in Prozent. None, wenn unbekannt."""
-    try:
-        aus = subprocess.run(
-            ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=2,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        return int(aus.stdout.split()[0])
-    except Exception:
-        return None
+wach_ausgelassen: str | None = None    # 9b: warum das letzte Wachhalten ausblieb (fuers Protokoll und den Test)
 
 
 def wach_halten(stopp: threading.Event) -> None:
     """Haelt die Grafikkarte wach, bis stopp gesetzt ist.
 
     Gibt ihr einmal pro Sekunde einen Auftrag in voller Groesse. Ist sie
-    schon beschaeftigt (z. B. durch ein Spiel), ist sie ohnehin wach,
-    dann passiert nichts.
+    schon von einem fremden Programm beschaeftigt (z. B. einem Spiel), ist sie
+    ohnehin wach, dann passiert nichts.
+    9b: Nur fremde Last zaehlt (backend/grafikkarte.py). Vorher zaehlte die ganze Karte: Lief das Hologramm
+    beim Zuhoeren (etwa 35 Prozent), wurde die Karte nicht wach gehalten und das Erkennen dauerte laenger.
     """
+    global wach_ausgelassen
     if config.STT_GERAET != "cuda" or _modell is None:
         return
-    last = _grafikkarte_last()
-    if last is not None and last >= config.STT_WACH_NUR_UNTER_LAST:
+    from backend import grafikkarte, protokoll
+    ergebnis = grafikkarte.fremde_last(max_alter_s=config.GPU_PRUEFEN_S)
+    wach_ausgelassen = None
+    if ergebnis and ergebnis["programm_last"] >= config.STT_WACH_NUR_UNTER_LAST:
+        wach_ausgelassen = f"{ergebnis['programm']} braucht {ergebnis['programm_last']} %"
+        protokoll.eintrag("Ohr", f"Grafikkarte nicht extra wach gehalten: {wach_ausgelassen} (fremdes Programm, "
+                                 f"die Karte ist ohnehin wach), eigene Last {ergebnis['eigen']} % zählt nicht")
         return
     import ctranslate2
     leer = ctranslate2.StorageView.from_array(np.zeros((1, 128, 3000), dtype=np.float32))
