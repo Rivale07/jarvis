@@ -24,7 +24,7 @@ from backend import config
 # Denkzeit bis zum ersten Stueck, wie das echte, aufgewaermte Claude (Ablauftest 2026-12-10: erster Ton bei
 # Sonnet 1,1 s nach der Frage, mit Stimme). Anders lange, faellt z. B. ein "Sei still" in einen anderen Moment
 # der Antwort als mit dem echten Claude und der Fall prueft etwas anderes.
-DENKZEIT = {"haiku": 0.5, "sonnet": 0.6, "opus": 1.0}
+DENKZEIT = {"haiku": 1.0, "sonnet": 0.6, "opus": 1.0}   # Haiku: "Schiess los." kam echt nach 1,0 s (Fall fortsetzung)
 STUECK_S = 0.015            # Abstand der Stuecke beim Schreiben
 SCHREIBER_S = 1.5           # so lange "arbeitet" der Schreiber
 

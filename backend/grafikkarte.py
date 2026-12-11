@@ -137,6 +137,7 @@ def auswerten(last: dict[int, float], liste: dict[int, tuple[int, str]], eigene:
             "programm_last": round(fremd[staerkstes], 1) if staerkstes else 0.0}
 
 
+MIN_ABSTAND_S = 1.0
 _messung: Messung | None = None
 _messung_lock = threading.Lock()
 _letzte: tuple[float, dict] | None = None
@@ -146,7 +147,10 @@ def fremde_last(max_alter_s: float = 0.0) -> dict | None:
     """Misst jetzt (oder nimmt eine Messung, die hoechstens max_alter_s alt ist). Gibt auswerten() zurueck,
     None, wenn die Leistungsindikatoren nicht gehen. Die allererste Messung wartet kurz (0,4 s)."""
     global _messung, _letzte
-    if _letzte and max_alter_s and time.monotonic() - _letzte[0] <= max_alter_s:
+    # Mindestens MIN_ABSTAND_S zwischen zwei Messungen: fragen zwei (Spiel Waechter, Whisper wach halten) kurz
+    # hintereinander, misst Windows dazwischen nichts und die Last faellt auf 0 % (gemessen 9b, Probe mit
+    # zwei Fragenden: Aussetzer mitten in 100 % Last). Wer zu frueh fragt, bekommt die letzte Messung.
+    if _letzte and time.monotonic() - _letzte[0] <= max(max_alter_s, MIN_ABSTAND_S):
         return _letzte[1]
     try:
         with _messung_lock:
