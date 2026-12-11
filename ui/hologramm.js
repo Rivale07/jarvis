@@ -4,14 +4,16 @@
 //
 // Neu, nur zum Anschliessen:
 //  - Zustand, Mikro Pegel und Woerter kommen von Jarvis (app.js ruft Holo.zustand, Holo.pegel, Holo.wort)
-//  - Bildrate begrenzt (in Ruhe weniger), Pause wenn versteckt oder beim Gamen
+//  - Bildrate einstellbar und immer gleich (9b: in Ruhe nicht mehr weniger, das ruckelte), 0 = wie der Bildschirm.
+//    Pause nur, wenn es nicht zu sehen ist (versteckt, minimiert, Leiste, Seite offen) oder beim Gamen
 //  - Spur und Kometenschweif rechnen mit der Zeit statt pro Bild, damit sie bei weniger Bildern gleich lang sind
-//  - zwei Vorschlaege je fuer "sucht" und "pausiert", nur aus Effekten der Vorlage
+//  - "sucht" und "pausiert" haben keine eigene Form in der Vorlage: fest Scanner und Gedimmt (Olivers Wahl 9b)
+//  - zeichnet entweder gross (#holo) oder in die Vorschau der Einstellungen (#holo-klein), nie beides
 //
-// Schnittstelle: window.Holo = { zustand, pegel, wort, tippen, vorschlag, bildrate, laufen, an, beiKlick, platz }
+// Schnittstelle: window.Holo = { zustand, vorschau, pegel, wort, tippen, bildrate, laufen, an, ziel, beiKlick, platz }
 {
 const TAU=Math.PI*2,PI=Math.PI,$=id=>document.getElementById(id);
-const cv=$('holo'),ctx=cv.getContext('2d');
+let cv=$('holo'),ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1,CX=0,CY=0,R=100;
 const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a<0?0:a>1?1:a})`;
 const mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
@@ -51,14 +53,11 @@ const S={t:0,lv:0,env:0,kick:0,flowSpeak:false,wordT:-9,flow:.55};
 let prevS='idle',curS='idle',tS=-99;const TD=1.9;
 const prog=()=>clamp((S.t-tS)/TD,0,1);
 
-/* ---------- Vorschlaege fuer sucht und pausiert (neu, nur Effekte der Vorlage) ---------- */
-// sucht a "Scanner":  Form wie in Ruhe, das Scanband von "Denkt" faehrt durch, ruhiger Fluss, dreimal so viele Lichtpulse
-// sucht b "Kometen":  Form wie in Ruhe, viele Kometen ziehen um die Form, doppelt so viele Lichtpulse
-// pausiert a "Gedimmt":     Form wie in Ruhe, gedimmt, fast stehender Fluss, wenige Effekte
-// pausiert b "Eingezogen":  Form zieht sich auf 60 Prozent zusammen, dunkel, Fluss wie Kein Mikro
-const VOR={sucht:'a',pause:'a'};
-const VOR_FLOW={sucht:{a:.45,b:.32},pause:{a:.1,b:.07}};
-const VOR_M={sucht:{a:1.4,b:1.6},pause:{a:.35,b:.25}};
+/* ---------- sucht und pausiert (neu, nur Effekte der Vorlage) ---------- */
+// sucht "Scanner":    Form wie in Ruhe, das Scanband von "Denkt" faehrt durch, ruhiger Fluss, dreimal so viele Lichtpulse
+// pausiert "Gedimmt": Form wie in Ruhe, gedimmt, fast stehender Fluss, wenige Effekte
+const VOR_FLOW={sucht:.45,pause:.1};
+const VOR_M={sucht:1.4,pause:.35};
 
 /* ---------- Choreografie Welle ---------- */
 const rotXZ=(a)=>{const c=Math.cos(a),s=Math.sin(a),x=fx*c-fz*s,z=fx*s+fz*c;fx=x;fz=z;};
@@ -70,11 +69,11 @@ const STY=[
   else if(s==='think'){const bp=((t*1.1)%2.6)-1.3;fb=.75+1.6*Math.exp(-((y-bp)**2)/.008);}
   else if(s==='speak'){const m=1+S.env*.14*Math.sin(r*12-t*14);fx*=m;fz*=m;fb=1+S.env*.8;}
   else if(s==='error'){fy=y*.07+.45;fx*=1.2;fz*=1.2;fb=.35;}
-  else if(s==='sucht'){if(VOR.sucht==='a'){const bp=((t*.8)%2.6)-1.3;fb=.85+1.4*Math.exp(-((y-bp)**2)/.008);}}
-  else if(s==='pause'){if(VOR.pause==='a'){fb=.4;}else{fx*=.6;fy*=.6;fz*=.6;fb=.35;}}},
+  else if(s==='sucht'){const bp=((t*.8)%2.6)-1.3;fb=.85+1.4*Math.exp(-((y-bp)**2)/.008);}
+  else if(s==='pause'){fb=.4;}},
  tr(i,x,y,z,X){fb+=X*1.6;fy-=X*.06;}}];
 const FLOW={idle:.28,listen:.45,think:1.9,speak:.7,error:.07};
-const flowOf=s=>s==='sucht'||s==='pause'?VOR_FLOW[s][VOR[s]]:FLOW[s];
+const flowOf=s=>s==='sucht'||s==='pause'?VOR_FLOW[s]:FLOW[s];
 const VARS=[{att:'thomas',st:STY.find(x=>x.key==='welle')}];
 
 /* ---------- Sprite ---------- */
@@ -93,11 +92,16 @@ function load(i){vi=(i+VARS.length)%VARS.length;VA=VARS[vi];if(!CACHE[VA.att])CA
 /* ---------- Groesse: die Form sitzt in einem Platzhalter der Oberflaeche (#holo-platz) ---------- */
 function setCSS(c){const r=document.documentElement.style,s=`${c[0]|0},${c[1]|0},${c[2]|0}`;r.setProperty('--c',`rgb(${s})`);r.setProperty('--ca',`rgba(${s},.35)`);r.setProperty('--cb',`rgba(${s},.08)`);}
 let rotY=0,rotX=.35,spinV=0,lastDrag=-9;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);
- const pl=$('holo-platz'),r=pl?pl.getBoundingClientRect():null;
- if(r&&r.width>0){CX=r.left+r.width/2;CY=r.top+r.height/2;R=Math.max(40,Math.min(r.width*.30,r.height*.30));}
- else{CX=W/2;CY=H*.42;R=Math.max(55,Math.min(W*.18,H*.2));}}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);
+ const gross=cv.id==='holo',cr=cv.getBoundingClientRect();
+ W=gross?innerWidth:Math.max(1,cr.width);H=gross?innerHeight:Math.max(1,cr.height);
+ cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);
+ // Gross sitzt die Form im Platzhalter der Oberflaeche (#holo-platz, etwa die halbe Fensterhoehe), in der Vorschau mittig
+ const pl=gross?$('holo-platz'):null,r=pl?pl.getBoundingClientRect():null;
+ if(r&&r.width>0&&r.height>0){CX=r.left+r.width/2;CY=r.top+r.height/2;R=Math.max(40,Math.min(r.width*.36,r.height*.36));}
+ else{CX=W/2;CY=H/2;R=Math.max(30,Math.min(W*.3,H*.3));}}
 addEventListener('resize',resize);
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>resize());const pl=$('holo-platz');if(pl)ro.observe(pl);}
 function setState(s){if(s===curS)return;if(prog()>=.5)prevS=curS;curS=s;tS=S.t;}
 
 /* ---------- Pegel vom Mikro (kommt von Jarvis statt aus dem Browser) ---------- */
@@ -106,24 +110,33 @@ let micLv=0,micT=-9;
 /* ---------- Maus ---------- */
 const M={x:-9999,y:-9999,px:-9999,py:-9999,in:false,down:false,vx:0,vy:0,sp:0,drag:false,ddx:0,ddy:0};let dr=null;
 const pos=ev=>{const r=cv.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top];};
-cv.addEventListener('pointermove',ev=>{const[x,y]=pos(ev);if(!M.in){M.px=x;M.py=y;}M.x=x;M.y=y;M.in=true;
+function mausAn(c){
+c.addEventListener('pointermove',ev=>{if(ev.currentTarget!==cv)return;const[x,y]=pos(ev);if(!M.in){M.px=x;M.py=y;}M.x=x;M.y=y;M.in=true;
  if(dr){if(!dr.moved&&Math.abs(x-dr.sx)+Math.abs(y-dr.sy)>6)dr.moved=true;if(dr.moved){M.drag=true;M.ddx+=x-dr.x;M.ddy+=y-dr.y;wecken();}dr.x=x;dr.y=y;}});
-cv.addEventListener('pointerdown',ev=>{if(ev.button!==0)return;const[x,y]=pos(ev);M.x=x;M.y=y;M.in=true;M.down=true;dr={x,y,sx:x,sy:y,moved:false,v:0};try{cv.setPointerCapture(ev.pointerId);}catch(_){}});
-cv.addEventListener('pointerup',ev=>{M.down=false;if(dr&&dr.moved){lastDrag=S.t;}else if(dr){const[x,y]=pos(ev);if(Math.hypot(x-CX,y-CY)<R*1.3&&Holo.beiKlick)Holo.beiKlick();}M.drag=false;dr=null;});
-cv.addEventListener('pointerleave',()=>{if(!dr)M.in=false;});
+c.addEventListener('pointerdown',ev=>{if(ev.button!==0||ev.currentTarget!==cv)return;const[x,y]=pos(ev);M.x=x;M.y=y;M.in=true;M.down=true;dr={x,y,sx:x,sy:y,moved:false,v:0};try{cv.setPointerCapture(ev.pointerId);}catch(_){}});
+// Klick aufs Hologramm: nur gross (in der Vorschau ist es nur eine Vorschau)
+c.addEventListener('pointerup',ev=>{M.down=false;if(dr&&dr.moved){lastDrag=S.t;}else if(dr&&cv.id==='holo'){const[x,y]=pos(ev);if(Math.hypot(x-CX,y-CY)<R*1.3&&Holo.beiKlick)Holo.beiKlick();}M.drag=false;dr=null;});
+c.addEventListener('pointerleave',()=>{if(!dr)M.in=false;});}
+mausAn(cv);{const k=$('holo-klein');if(k)mausAn(k);}
 
 /* ---------- Bildrate, Pause ---------- */
 // REF: so viele Bilder pro Sekunde hatte die Vorlage im Browser (Bildschirm). Die Spur verblasst mit der Zeit
 // so, wie sie es dort pro Bild tat, und der Kometenschweif ist gleich lang, auch bei weniger Bildern.
-let REF=60,refMess=[],fpsAktiv=60,fpsRuhe=20,laeuft=true,an=true,rafId=0,wachBis=0,lastDraw=0;
-const ruhig=()=>(curS==='idle'||curS==='pause'||curS==='error')&&prog()>=1&&S.kick<.05&&!M.drag&&S.t>wachBis;
-function wecken(){wachBis=S.t+1.5;}
+// 9b: eine Bildrate fuer alles (fps), 0 = jedes Bild des Bildschirms. Weniger Bilder in Ruhe ruckelte sichtbar.
+let REF=60,refMess=[],fps=60,laeuft=true,an=true,rafId=0,lastDraw=0;
+function wecken(){}
 function plan(){if(!rafId&&laeuft&&an)rafId=requestAnimationFrame(tick);}
 function tick(now){rafId=0;if(!laeuft||!an)return;
- if(refMess.length<40){refMess.push(now);if(refMess.length===40){const d=[];for(let k=1;k<40;k++)d.push(refMess[k]-refMess[k-1]);d.sort((a,b)=>a-b);REF=clamp(Math.round(1000/d[19]),30,240);}}
- const ziel=ruhig()?fpsRuhe:fpsAktiv;
- if(now-lastDraw<1000/ziel-2){plan();return;}
- lastDraw=now;frame(now);plan();}
+ if(refMess.length<40){refMess.push(now);if(refMess.length===40){const d=[];for(let k=1;k<40;k++)d.push(refMess[k]-refMess[k-1]);d.sort((a,b)=>a-b);REF=clamp(Math.round(1000/d[19]),30,360);}}
+ // Feste Zielzeiten im Abstand 1000/fps, gezeichnet wird das erste Bild des Bildschirms ab einem halben Takt
+ // davor. So stimmt der Schnitt genau (60 bei 180 Hz), statt durch Runden auf 45 bis 50 zu fallen (9b).
+ if(fps>0&&fps<REF-2){
+  if(now<naechstes-500/REF){plan();return;}
+  const iv=1000/fps;naechstes=naechstes+iv<now?now+iv:naechstes+iv;
+ }
+ lastDraw=now;frame(now);gezeichnet++;plan();}
+let naechstes=0;
+let gezeichnet=0;   // fuer die Pruefung: so viele Bilder wurden gezeichnet (Holo.gezaehlt)
 
 /* ---------- Schleife ---------- */
 let last=performance.now(),cssT=0;
@@ -161,8 +174,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;S.t+=dt;cons
   klT+=dt*kr;while(klT>1){klT--;const s0=rnd()*CUR.n,w=40+rnd()*120,j=(rnd()*N)|0,dx=UX[j],dy=UY[j],dz=UZ[j],amp=.18+rnd()*.35,dur=.8+rnd()*1.2;
    for(let i=0;i<N;i++)if(Math.abs(SS[i]-s0)<w)ausreisser(i,t+Math.abs(SS[i]-s0)/w*.25,dur,amp*(1-Math.abs(SS[i]-s0)/w*.5),dx,dy,dz,1.5);}}
  // weitere Zufälle: Funkeln, Lichtpulse, Kometen, Mikrowirbel, Gegenströme
- {const vs=curS==='sucht'||curS==='pause'?VOR[curS]:'',m=(curS==='sucht'||curS==='pause'?VOR_M[curS][vs]:({idle:1,listen:1.6,think:3,speak:2,error:.4})[curS])*(1+X*1.5);
-  const puF=curS==='sucht'?(vs==='a'?3/1.4:2/1.6):1,coF=curS==='sucht'&&vs==='b'?6:1,coMax=curS==='sucht'&&vs==='b'?7:3;
+ {const m=(curS==='sucht'||curS==='pause'?VOR_M[curS]:({idle:1,listen:1.6,think:3,speak:2,error:.4})[curS])*(1+X*1.5);
+  const puF=curS==='sucht'?3/1.4:1,coF=1,coMax=3;
   glT+=dt*7*m;while(glT>1){glT--;GLT[(rnd()*N)|0]=t;}
   puT+=dt*.35*m*puF;while(puT>1){puT--;if(PULS.length<6*puF)PULS.push({s0:rnd()*CUR.n,d:rnd()<.5?-1:1,v:500+rnd()*900,len:60+rnd()*90,t0:t,life:1.4+rnd()*1.4,pos:-9999});}
   if(curS!=='error'){coT+=dt*.08*m*coF;while(coT>1){coT--;if(COM.length<coMax)COM.push({a:rnd()*TAU,r:1.35+rnd()*.45,ti:(rnd()-.5)*1.8,sp:(rnd()<.5?-1:1)*(1.1+rnd()*1.1),t0:t,life:2.4+rnd()*1.6,h:[]});}}
@@ -222,12 +235,18 @@ window.Holo={
  pegel(v){micLv=v;micT=S.t;},
  wort(){S.env=1;S.wordT=S.t;},
  tippen(staerke){S.kick=Math.min(1.2,S.kick+(staerke||.3));wecken();},
- vorschlag(sucht,pause){if(sucht)VOR.sucht=sucht;if(pause)VOR.pause=pause;},
- bildrate(aktiv,ruhe){fpsAktiv=clamp(+aktiv||60,10,240);fpsRuhe=clamp(+ruhe||20,5,240);},
+ bildrate(f){f=+f;fps=f>0?clamp(f,10,360):0;},
+ bildschirmRate:()=>REF,
+ bilderProSekunde(){return fps>0?Math.min(fps,REF):REF;},
  laufen(ja){ja=!!ja;if(ja===laeuft)return;laeuft=ja;if(ja){last=performance.now();plan();}},
- an(ja){an=!!ja;cv.style.display=an?'':'none';if(an){resize();last=performance.now();plan();}},
+ an(ja){an=!!ja;$('holo').style.display=an||cv.id!=='holo'?'':'none';if(an){resize();last=performance.now();plan();}},
+ // Wohin gezeichnet wird: gross (#holo) oder in die Vorschau (#holo-klein). Die Form bleibt dieselbe.
+ ziel(c){if(!c||c===cv)return;cv=c;ctx=c.getContext('2d');resize();
+  for(let i=0;i<N;i++){PX[i]=CX+(PX[i]-CX)*.2;PY[i]=CY+(PY[i]-CY)*.2;}COM.length=0;ctx.fillStyle='#01040a';ctx.fillRect(0,0,W,H);},
  platz(){resize();},
  zustandJetzt:()=>curS,
+ laeuftJetzt:()=>laeuft&&an,
+ gezaehlt:()=>gezeichnet,
 };
 
 let v0=0;
