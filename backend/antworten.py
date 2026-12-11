@@ -11,7 +11,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-from backend import ablauf, audio, brain, config, gedaechtnis, hoeren, protokoll, stt, tts
+from backend import ablauf, audio, brain, claude_status, config, gedaechtnis, hoeren, protokoll, stt, tts
 from backend.brain.wahl import ABGABE_GRUND, Wahl
 from backend.fenster import aus_faden, ereignis, senden, zustand, zustand_aus_faden
 from backend.vorlesen import SatzSammler, Vorleser
@@ -153,6 +153,19 @@ def _unterbrochen_merken(vorleser: Vorleser, frage: str, ungehoert: str, wahl: W
 
 
 
+def _seiten_titel(url: str) -> str:
+    """Kurzer Name fuer eine Quelle: Domain ohne www, dazu der letzte Teil des Pfads, wenn er lesbar ist."""
+    from urllib.parse import unquote, urlparse
+    teile = urlparse(url)
+    domain = teile.netloc.removeprefix("www.")
+    pfad = [p for p in unquote(teile.path).split("/") if p]
+    letzter = re.sub(r"\.(html?|php|aspx?)$", "", pfad[-1]) if pfad else ""
+    letzter = re.sub(r"[-_]+", " ", letzter).strip()
+    if letzter and not re.fullmatch(r"[\d\W]+|[0-9a-f]{8,}", letzter) and len(letzter) <= 60:
+        return f"{domain} · {letzter}"
+    return domain
+
+
 # ---------------------------------------------------------------- Antworten
 
 async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = True, leise: bool = False):
@@ -289,6 +302,10 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
         aus_faden(ereignis("suche", text, wer=wahl.modell.capitalize(), werkzeug=art))
         if name == "WebFetch":
             protokoll.eintrag(wahl.modell.capitalize(), f"Seite: {eingabe.get('url', '')}")
+            # 9b: geoeffnete Seiten kommen klein unter die Antwort (Quellen), klickbar
+            url = str(eingabe.get("url", ""))
+            if url.startswith(("http://", "https://")):
+                aus_faden(senden("quelle", url=url, titel=_seiten_titel(url)))
         # Claude sagt selbst an, was er macht (Systemprompt). Hat er vor dem ersten langen Werkzeug
         # nichts geschrieben, kommt als Notloesung der feste Satz ("Ich schau kurz nach.").
         if lange and "ansage" not in marken:
@@ -404,7 +421,16 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
             loop.call_soon_threadsafe(stuecke.put_nowait, ("ende", None))
         except Exception as fehler:
             protokoll.eintrag("Code", f"FEHLER beim Gehirn: {fehler}")
-            loop.call_soon_threadsafe(stuecke.put_nowait, ("fehler", str(fehler)))
+            status = claude_status.fehler(str(fehler))
+            if status and status["sagen"] and not abbruch.ist():
+                # 9b: Limit oder Anmeldung, beim ersten Mal ein fester Satz, lokal gesprochen (nicht von Claude)
+                gegeben.append(status["satz"])
+                vorleser.satz(status["satz"])
+                if leise:
+                    loop.call_soon_threadsafe(stuecke.put_nowait, ("stueck", status["satz"]))
+                loop.call_soon_threadsafe(stuecke.put_nowait, ("status", None))
+            else:
+                loop.call_soon_threadsafe(stuecke.put_nowait, ("fehler", status["text"] if status else str(fehler)))
         finally:
             vorleser.ende()
 
@@ -417,7 +443,8 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
                            f"Denkt gründlich ({wahl.modell.capitalize()}) ...")
         else:
             await zustand("denkt", f"Frage an {wahl.modell.capitalize()}")
-        await senden("antwort_start", gehirn=wahl.modell.capitalize(), grund=wahl.grund, leise=leise)
+        await senden("antwort_start", gehirn=wahl.modell.capitalize(), grund=wahl.grund, leise=leise,
+                     nr=protokoll.nummer())
         faden = asyncio.create_task(asyncio.to_thread(arbeiten))
         erstes = True
         while True:
@@ -429,6 +456,9 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
                                   sekunden=abschnitt(marken, "text_fertig", "claude_erstes"))
                 await senden("antwort_stueck", text=inhalt)
             elif art == "ende":
+                break
+            elif art == "status":           # 9b: Limit oder Anmeldung, der Satz kommt ueber den Vorleser
+                fehler = True
                 break
             else:
                 fehler = True
@@ -491,7 +521,7 @@ async def beantworten(text: str, marken: dict, wahl: Wahl, eigene_worte: bool = 
     schreiber_geben()
     if fehler:
         return "fehler"
-
+    claude_status.geklappt()
     if len(" ".join(gegeben)) >= config.HINWEIS_WEG_AB_ZEICHEN:
         # Eine lange, ganz gehoerte Antwort (z. B. die Fortsetzung): alte Hinweise zum Abbrechen stimmen nicht mehr
         _hinweise = []

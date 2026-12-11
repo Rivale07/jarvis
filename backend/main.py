@@ -105,6 +105,7 @@ async def dienst(fenster: bool = True, taste: bool = True, bereit: asyncio.Event
     gedaechtnis.bei_meldung(gespraech.meldung_vom_gedaechtnis)
     fenster_.aufgabe(gespraech.meldungen_sagen())
     gedaechtnis.einrichten()
+    app_dienst.einrichten()              # 9b: Gemerkt und Claude Status an die App
     stt.wortschatz_quelle(lambda: ", ".join(dict.fromkeys(config.STT_WORTSCHATZ + gedaechtnis.namen())))
     brain.bei_werkzeug(antworten.werkzeug_benutzt)
     # Alle Gehirne aufwaermen, das Standardgehirn zuletzt: dann ist es fuer die erste Frage schon eingestellt
@@ -132,7 +133,8 @@ async def dienst(fenster: bool = True, taste: bool = True, bereit: asyncio.Event
             ansicht = einstellungen.wert("startansicht")
             zeigen = None if (autostart and ansicht == "tray") else (ansicht if ansicht != "tray" else "gross")
             aufgaben += [asyncio.create_task(app_dienst.app_wachen(zeigen)),
-                         asyncio.create_task(app_dienst.grafik_wachen())]
+                         asyncio.create_task(app_dienst.grafik_wachen()),
+                         asyncio.create_task(app_dienst.anmeldung_wachen())]
         elif fenster:
             fenster_oeffnen()
         if bereit is not None:
