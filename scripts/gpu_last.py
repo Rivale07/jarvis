@@ -16,6 +16,8 @@ from backend import config
 
 def main() -> None:
     sekunden = float(sys.argv[1]) if len(sys.argv) > 1 else 8.0
+    t0 = time.monotonic()
+    print(f"start, Modell laden", flush=True)
     from backend.stt import faster_whisper
     faster_whisper._cuda_freigeben()
     from faster_whisper import WhisperModel
@@ -23,9 +25,12 @@ def main() -> None:
     modell = WhisperModel(config.STT_MODELL, device="cuda", compute_type=config.STT_RECHENART,
                           download_root=str(config.MODELL_ORDNER))
     leer = ctranslate2.StorageView.from_array(np.zeros((1, 128, 3000), dtype=np.float32))
-    ende = time.monotonic() + sekunden
+    print(f"Modell geladen nach {time.monotonic() - t0:.1f} s", flush=True)
+    ende, n = time.monotonic() + sekunden, 0
     while time.monotonic() < ende:
         modell.model.encode(leer, to_cpu=True)
+        n += 1
+    print(f"fertig nach {time.monotonic() - t0:.1f} s, {n} Durchgaenge", flush=True)
 
 
 if __name__ == "__main__":

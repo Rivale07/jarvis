@@ -724,7 +724,11 @@ async def fall_spiel_erkennung(f: Fenster):
             await asyncio.sleep(1)
         return gefunden, eigen_max
     py = sys.executable
-    kind = subprocess.Popen([py, "-m", "scripts.gpu_last", "9"], creationflags=subprocess.CREATE_NO_WINDOW)
+    kind_datei = Path("data/test_gedaechtnis/gpu_last_kind.txt").resolve()
+    kind_datei.parent.mkdir(parents=True, exist_ok=True)
+    with open(kind_datei, "w", encoding="utf-8") as aus:
+        kind = subprocess.Popen([py, "-m", "scripts.gpu_last", "9"], creationflags=subprocess.CREATE_NO_WINDOW,
+                                stdout=aus, stderr=subprocess.STDOUT)
     eigen_wechsel, eigen_max = await messen(12)
     kind.wait(10)
     # "start" loest den Prozess von Jarvis: er gehoert nicht mehr zum eigenen Baum, wie ein Spiel
@@ -735,6 +739,7 @@ async def fall_spiel_erkennung(f: Fenster):
     fremd_wechsel, _ = await messen(40)      # Laden des Modells dauert im vollen Lauf laenger (Speicher voller)
     if not fremd_wechsel:
         await asyncio.sleep(3)
+        verlauf.append("eigene Last meldete: " + kind_datei.read_text(encoding="utf-8", errors="replace")[-400:])
         verlauf.append("fremde Last meldete: " + _kurz(fehler_datei.read_text(encoding="utf-8", errors="replace")[-600:]
                                                         if fehler_datei.exists() else "(keine Datei)", 600))
     ok = (gerechnet and not eigen_wechsel and eigen_max >= config.GPU_BESCHAEFTIGT_AB

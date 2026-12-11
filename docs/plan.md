@@ -219,7 +219,7 @@ Der Ablauftest bleibt grün. Oliver ist am PC und entsperrt (Grafikkarte messen,
 - [x] 9b.11 Persona: Piper liest Zahlen, Uhrzeiten, Daten, Prozent (Vorschlag für Olivers Zeile)
 - [x] 9b.12 Varianten B weg, Sucht A und Pausiert A fest
 - [x] 9b.13 Konzept nachgeführt (Schritt 10, verworfen), Grafikkarte gemessen (60 und 180 Bilder)
-- [ ] 9b.14 Schlusslauf (A komplett, B, C nur Gedächtnis), `aufbau.md`, `konzept_app.md`, GitHub, Neustart
+- [x] 9b.14 Schlusslauf (A komplett, B, C nur Gedächtnis), `aufbau.md`, `konzept_app.md`, GitHub, Neustart. Offen: Fall `spiel_erkennung` ist im vollen Lauf rot (Testlast rechnet, Windows meldet dem Testprozess 0 %), einzeln grün; der echte Jarvis erkennt fremde Last (Probe 2026-12-11 04:59)
 - [ ] **10. Werkzeuge** PC Steuerung, Output Ordner, Opus für grosse Aufträge im Hintergrund, Werkzeug Ereignisse in der Anzeige.
   Opus: eigener Claude Prozess, Jarvis meldet sich, wenn er fertig ist, und lässt sich währenddessen normal fragen.
   Vorbereitet in Schritt 6: Gehirne als Liste in `config.py`, die Wahl liefert eine Art "sofort" oder später "hintergrund"
