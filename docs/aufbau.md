@@ -39,7 +39,12 @@ Entscheidungen und ihre Gründe stehen in `docs/entscheidungen.md`, der Fahrplan
 | `backend/tray.py` | Symbol neben der Uhr mit Menü |
 | `backend/logdatei.py` | `data/logs/jarvis.log`, wenn Jarvis ohne Konsole läuft |
 | `ui/` | Die Oberfläche der App (HTML/JS), bekommt alles über WebSocket (siehe "Die App") |
-| `scripts/ablauf_test.py` | Der Ablauftest: spricht mit einer Teststimme und prüft Fenster und Protokoll |
+| `scripts/ablauf_test.py` | Der Ablauftest: spricht mit einer Teststimme und prüft Fenster und Protokoll. Drei Stufen (9b): A Mechanik mit dem Testgehirn, B Grundfälle echt, C Modellverhalten nach Gruppen |
+| `backend/brain/test.py` | Das Testgehirn (9b): spielt Claude und den Gedächtnis-Schreiber nach, ohne Abo. `config.BRAIN_BACKEND = "test"` |
+| `scripts/ansicht_test.py` | Test der Ansichten (Stufe A, Fall `ansichten`): echte App mit falschem Jarvis, prüft alle Ansichten bei mehreren Grössen und Schriften, Fenster, X, Bildrate |
+| `backend/grafikkarte.py` | Last der Grafikkarte pro Programm (Windows Leistungsindikatoren), eigene Last zählt nicht. Spiel-Wächter |
+| `backend/claude_status.py` | Limit und abgelaufene Anmeldung aus den Fehlermeldungen von Claude, Ablaufdatum der Anmeldung |
+| `backend/fassungen.py` | Änderungen am Gedächtnis mit vorher und nachher, alte Fassungen in `privat/fassungen/`, Rückgängig |
 
 Wer wen benutzt (ohne die Bausteine):
 
@@ -193,17 +198,22 @@ Neu seit 9a (die App):
 | `einstellungen`, `einstellung_ok` | alle Einstellungen mit Grenzen, Antwort auf eine Änderung |
 | `editor_liste`, `editor_datei`, `editor_gespeichert` | Editor für Persona, Gedächtnis, Notizen |
 | `gehirn_neustart` | Persona geändert, Gehirn startet im nächsten ruhigen Moment neu |
+| `quelle` (9b) | Geöffnete Seite der Websuche: `url`, `titel` |
+| `gemerkt` (9b) | Änderung am Gedächtnis, erst nach dem Speichern: `id`, `zeit`, `wer` (Schreiber, Editor), `nr` (zu welcher Antwort), `dateien` mit `vorher` und `nachher`, `letzte` |
+| `rueckgaengig_ok`, `rueckgaengig_gemacht` (9b) | Antwort auf `rueckgaengig` (an den Fragenden), dann an alle |
+| `claude_status` (9b) | `art` (`limit`, `anmeldung` oder leer), `text`, `wann`, `anleitung`, `bald` (Anmeldung läuft bald ab) |
 
 Die App schickt dazu: `text` mit `leise` und `modell` (`auto`, `haiku`, `sonnet`, `opus`), `stopp` (Esc, Klick
 beim Sprechen), `einstellungen`, `einstellung`, `editor_liste`, `editor_lesen`, `editor_speichern`,
-`protokoll_live`, `beenden`, `sichtbar`. Die Steuerverbindung der App (Python Seite) meldet sich mit
+`protokoll_live`, `beenden`, `sichtbar`, seit 9b `rueckgaengig` (mit `id`) und `claude_status`. Die Steuerverbindung der App (Python Seite) meldet sich mit
 `hallo` (Rolle `app`) und bekommt `app` Befehle: `zeigen`, `verstecken`, `umschalten`.
 
 ## Die App (9a)
 
 | Datei | Aufgabe |
 |---|---|
-| `backend/app.py` | Eigener Prozess mit pywebview (WebView2). Ein rahmenloses Fenster, zwei Ansichten (gross, Leiste), Lage in `data/app_fenster.json`, Win+Shift+J über RegisterHotKey, Schliessen versteckt nur. Endet mit Jarvis |
+| `backend/app.py` | Eigener Prozess mit pywebview (WebView2). Ein rahmenloses Fenster, zwei Ansichten (gross, Leiste), Lage in `data/app_fenster.json`, Win+Shift+J über RegisterHotKey, Schliessen versteckt nur. Endet mit Jarvis. Alles, was das Fenster ändert, läuft im Faden des Fensters (`_im_faden`), sonst hängt die App |
+| `backend/fensterrahmen.py` | (9b) Rand, Snap, Maximieren auf die Arbeitsfläche für das rahmenlose Fenster: kleine Fensterprozedur in C#, beim Start im Speicher übersetzt |
 | `backend/app_dienst.py` | In Jarvis: startet und bewacht die App, Befehle an sie, Einstellungen, Editor, Pegel, Grafikkarte, Persona Neustart |
 | `backend/einstellungen.py` | Einstellungen in `data/einstellungen.json` (nur Abweichungen), Standard in `config.EINSTELLUNGEN_STANDARD` |
 | `ui/index.html`, `ui/app.js`, `ui/style.css` | Grosse Ansicht, Leiste, Rechtsklick Menü, Einstellungen, Editor. Läuft auch im Browser |
@@ -211,5 +221,6 @@ beim Sprechen), `einstellungen`, `einstellung`, `editor_liste`, `editor_lesen`, 
 
 Zustände im Hologramm: `wartet` Ruhe, `hoert` und `folgefrage` Hört zu (echter Pegel), `erkennt` und `denkt`
 Denkt, `spricht` Spricht (Welle bei jedem echten Wort), `unterbrochen` kurz Hört zu, `kein_mikro` und ohne
-Verbindung Kein Mikro, `sucht` und `pausiert` je Vorschlag A oder B (Einstellung). Das Hologramm zeichnet nur in
-der grossen Ansicht, wenn das Fenster sichtbar ist und die Grafikkarte nicht von einem Spiel belegt ist.
+Verbindung Kein Mikro, `sucht` Scanner, `pausiert` Gedimmt. Das Hologramm zeichnet nur in der grossen Ansicht,
+wenn das Fenster sichtbar, nicht minimiert und nicht ganz verdeckt ist, die Einstellungsseite zu ist und kein
+Spiel die Grafikkarte braucht. Eine Bildrate für Ruhe und Bewegung (0 = wie der Bildschirm).

@@ -1,6 +1,6 @@
 # Konzept: die App von Jarvis
 
-Stand 2026-12-09 (Runde 9a). Alle Interface Ideen von Oliver, jeweils mit dem Schritt, in den sie gehören.
+Stand 2026-12-10 (Runde 9b). Alle Interface Ideen von Oliver, jeweils mit dem Schritt, in den sie gehören.
 Gebaut wird nur, was im aktuellen Schritt steht. Das Hologramm ist `docs/design/hologramm_vorlage.html`
 (Olivers fertiger Favorit), es wird 1:1 übernommen.
 
@@ -10,17 +10,21 @@ Gebaut wird nur, was im aktuellen Schritt steht. Das Hologramm ist `docs/design/
 - Die heutige Oberfläche läuft in einer echten App, der Browser fällt weg. Nichts geht verloren: Mikro Anzeige,
   Gehirn Schild, Zeiten, Ereignisse, Tippen, Leertaste zum Zuhören.
 - Zwei Ansichten, beide rahmenlos, Grösse und Ort werden gemerkt, ein Knopf wechselt:
-  - grosse Ansicht als normales Fenster (nicht immer oben)
-  - kompakte Leiste (immer oben, verschiebbar)
+  - grosse Ansicht als echtes Fenster (9b): öffnet maximiert (Taskleiste bleibt frei), drei Fensterknöpfe im
+    Stil der App, Doppelklick auf den Kopf maximiert, Snap und Win+Pfeile, Grösse an allen Rändern. X versteckt
+    nur ins Tray, Beenden über Tray und Rechtsklick
+  - kompakte Leiste (immer oben, verschiebbar, schmal mit Mindest- und Höchsthöhe, Pegel nur beim Zuhören)
 - Autostart wie bisher, standardmässig nur im Tray (einstellbar). Klick aufs Tray oder Win+Shift+J zeigt und
   versteckt die App. Strg+Alt+J zum Zuhören bleibt. Kein Doppelstart, keine Desktop Verknüpfung.
 
-**Grosse Ansicht**
-- Hologramm in der Mitte. Darunter die Du Zeile (was Whisper verstanden hat) und die Antwort.
+**Grosse Ansicht** (9b)
+- Hologramm gross in der Mitte, etwa halbe Fensterhöhe. Darunter Du Zeile und Antwort, mittig, oben und unten
+  weich ausgeblendet. Rechts bleibt Platz für die Canvas (Schritt 11).
+- Zustand klein oben links (Erklärung im Tooltip). Kopf mit Symbolknöpfen: Mikro stumm, Leiste, Log, Einstellungen.
+- Unter jeder Antwort klein: Gehirn, Zeiten, "Gemerkt: Datei" (Klick zeigt vorher und nachher, Rückgängig),
+  Quellen der Websuche (klickbar), Kopieren. Werkzeug Chips über der Antwort. Mikro und Ereignisse im Log.
 - Unten die Texteingabe mit der Modellwahl.
-- Daneben der Status: was Jarvis gerade macht, Gehirn und Zeit, Mikro, Ereignisse.
-- Werkzeug Chips ("Wetter wird geholt"), gefüllt mit den heutigen Ereignissen (Suche, Wetter, Gedächtnis).
-- Knopf für die Einstellungen.
+- Limit und abgelaufene Anmeldung als Band oben (wann frei, oder was zu tun ist).
 
 **Text**
 - Gesprochene Antworten erscheinen Wort für Wort, genau dann, wenn die Stimme das Wort sagt. Look wie in der
@@ -51,25 +55,32 @@ Pegel vom Mikro und von der Stimme).
 - Ziehen dreht die Form, sie dreht sich nicht von selbst. Tippen bringt die Funken in Bewegung.
 - wartet = Ruhe, hoert und folgefrage = Hört zu (echter Mikro Pegel), erkennt und denkt = Denkt,
   spricht = Spricht (Welle bei jedem echten Wort), unterbrochen = kurz Hört zu, kein_mikro = Kein Mikro.
-- sucht und pausiert: je zwei Vorschläge aus Effekten der Vorlage, Oliver entscheidet beim Test.
-- Vorschau in den Einstellungen: alle Zustände und die Vorschläge zum Durchklicken.
+- sucht = "Scanner", pausiert = "Gedimmt" (Olivers Wahl nach 9a).
+- Vorschau in den Einstellungen (Kategorie Hologramm): alle Zustände zum Durchklicken.
 
 **Bedienung**: Klick aufs Hologramm startet das Zuhören, während Jarvis spricht heisst Klick Stopp.
 Leertaste wie bisher, Esc ist immer Stopp. Rechtsklick: Ansicht wechseln, Mikro stumm, Einstellungen,
 Protokoll live, Beenden.
 
-**Einstellungen** (eigene Datei, `config.py` liefert nur die Standardwerte)
-- App: Startansicht, Leiste immer oben, Getippt heisst leise als Standard, Hologramm an oder aus,
-  Bilder pro Sekunde, Schriftgrösse, Tastenkürzel.
+**Einstellungen** (eigene Datei, `config.py` liefert nur die Standardwerte). Seit 9b eine ganze Seite mit
+Seitenleiste: App, Jarvis, Hologramm, Persona und Gedächtnis, Log, später die Dev Schicht als eigene Kategorie.
+Esc schliesst, die Knöpfe im Kopf springen zur passenden Kategorie. Design: `docs/design.md`.
+- App: Startansicht, Leiste immer oben, Getippt heisst leise als Standard, Schriftgrösse, Tastenkürzel.
+- Hologramm: an oder aus, Bilder pro Sekunde (auch "wie der Bildschirm"), Vorschau.
+- Log: Ereignisse mit Zeit, Mikro, Knopf "Protokoll live".
 - Jarvis: Wake Word, Folgefragen Fenster, Standard Modell für Getipptes, Tempo und Lautstärke der Stimme,
   Autostart, Tage für Protokolle (mindestens 90).
 - Persona und Gedächtnis: einfacher Texteditor für `privat/persona.md`, `privat/gedaechtnis/`, `privat/notizen/`.
   Speichern gesperrt, solange der Schreiber läuft. Eine geänderte Persona wirkt im nächsten ruhigen Moment.
 
-**Grafikkarte**: wenige Bilder pro Sekunde in Ruhe, Pause wenn versteckt, schläft beim Gamen.
+**Grafikkarte**: gleiche Bildrate in Ruhe und Bewegung. Gezeichnet wird nicht, wenn versteckt, minimiert, ganz
+verdeckt, in der Leiste, bei offener Einstellungsseite oder wenn ein fremdes Programm (Spiel) die Grafikkarte braucht.
 
 ## Schritt 10: Werkzeuge
 
+- Timer, Wecker und Erinnerungen, als Windows Benachrichtigung.
+- Die App per Sprache steuern (Ansicht wechseln, Einstellungen, Mikro stumm).
+- Anruf Modus: ein längeres Gespräch ohne Wake Word.
 - Output Ordner mit Unterordnern, in dem Jarvis alles darf (nicht im Repo).
 - Opus Hintergrundaufträge mit Fortschritt und Meldung, wenn fertig.
 - Geöffnete Dateien und Webseiten als Quellen anzeigen.
@@ -112,3 +123,5 @@ Protokoll live, Beenden.
 - Hologramm dreht sich von selbst.
 - Andere Formen oder Materialien als die Vorlage.
 - Nachbau des Hologramms mit Three.js.
+- Startbildschirm mit Uhr und Wetter.
+- Weniger Bilder pro Sekunde in Ruhe (ruckelte sichtbar, 9b).
