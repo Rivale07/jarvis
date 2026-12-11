@@ -24,8 +24,7 @@ GRENZEN = {
     "leiste_oben": bool,
     "getippt_leise": bool,
     "hologramm": bool,
-    "fps": (10, 240),
-    "fps_ruhe": (5, 120),
+    "fps": (0, 240),                # 0 = wie der Bildschirm, sonst 10 bis 240 (9b)
     "schriftgroesse": (70, 200),
     "taste_app": str,
     "taste_zuhoeren": str,
@@ -36,8 +35,6 @@ GRENZEN = {
     "stimme_lautstaerke": (0.1, 1.0),
     "autostart": bool,
     "protokoll_tage": (config.PROTOKOLL_TAGE_MIN, 3650),
-    "hologramm_sucht": ["a", "b"],
-    "hologramm_pausiert": ["a", "b"],
 }
 # Diese wirken erst nach einem Neustart von Jarvis (alles andere sofort)
 NEUSTART: set[str] = {"taste_app"}
@@ -84,7 +81,11 @@ def _gueltig(schluessel: str, wert) -> bool:
     if isinstance(grenze, list):
         return wert in grenze
     if isinstance(grenze, tuple):
-        return isinstance(wert, (int, float)) and not isinstance(wert, bool) and grenze[0] <= wert <= grenze[1]
+        if not isinstance(wert, (int, float)) or isinstance(wert, bool):
+            return False
+        if schluessel == "fps" and 0 < wert < 10:
+            return False
+        return grenze[0] <= wert <= grenze[1]
     return False
 
 

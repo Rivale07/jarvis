@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-from backend import config, protokoll
+from backend import config, fassungen, protokoll
 
 UEBERSICHT = "uebersicht.md"
 VERHALTEN = "verhalten.md"
@@ -169,7 +169,9 @@ def von_hand_speichern(datei: Path, text: str) -> bool:
     try:
         if _laeuft:
             return False
+        vorher = _app_inhalte()
         datei.write_text(text, encoding="utf-8")
+        _festhalten(vorher, _app_inhalte(), "Editor", protokoll.nummer())     # 9b: fuer Rueckgaengig
     finally:
         _dateien_lock.release()
     if _geaendert():
@@ -185,6 +187,7 @@ def _schreiber() -> None:
         _frei.clear()
         _dateien_lock.acquire()
         _laeuft = True
+        anfang = _app_inhalte()            # 9b: fuer "Gemerkt" und Rueckgaengig
         try:
             alt = _inhalte()
             if art == "worte":
@@ -218,6 +221,11 @@ def _schreiber() -> None:
                 _durchgang(_auftrag_uebersicht())
                 for zeile in _unterschiede(alt, _inhalte()):
                     protokoll.eintrag("Schreiber", f"Übersicht nachgeführt: {zeile}", nr)
+            # 9b: erst jetzt, wo alles gespeichert ist, sieht Oliver "Gemerkt"
+            if art == "worte":
+                _festhalten(anfang, _app_inhalte(), "Schreiber", nr)
+            else:
+                fassungen.nachtragen(anfang, _app_inhalte())
         except Exception as fehler:
             _ergebnis = {"art": "fehler", "text": str(fehler), "zeit": time.strftime("%H:%M"), "nr": nr}
             protokoll.eintrag("Schreiber", f"FEHLER: {fehler}", nr)
@@ -228,6 +236,39 @@ def _schreiber() -> None:
             _dateien_lock.release()
             if _auftraege.empty():
                 _frei.set()
+
+
+_bei_gemerkt = None
+
+
+def bei_gemerkt(aufruf) -> None:
+    """9b: aufruf(aenderung) bekommt jede gespeicherte Aenderung (Schreiber oder Editor), fuer "Gemerkt" in der App."""
+    global _bei_gemerkt
+    _bei_gemerkt = aufruf
+
+
+def _festhalten(vorher: dict, nachher: dict, wer: str, nr: int | None) -> None:
+    aenderung = fassungen.aufnehmen(vorher, nachher, wer, nr)
+    if aenderung and _bei_gemerkt:
+        try:
+            _bei_gemerkt(aenderung)
+        except Exception as fehler:
+            print(f"Gedächtnis: Anzeige von Gemerkt fehlgeschlagen ({fehler})")
+
+
+def rueckgaengig(aenderung_id: str) -> tuple[bool, str]:
+    """9b: die letzte Aenderung zuruecknehmen. Gesperrt, solange der Schreiber laeuft."""
+    if not _dateien_lock.acquire(blocking=False):
+        return fassungen.rueckgaengig(aenderung_id, schreiber_laeuft=True)
+    try:
+        return fassungen.rueckgaengig(aenderung_id, schreiber_laeuft=_laeuft)
+    finally:
+        _dateien_lock.release()
+
+
+def _app_inhalte() -> dict[str, str]:
+    """Wie _inhalte, aber mit den Namen der App: gedaechtnis/ich.md, notizen/ideen.md."""
+    return {(k if k.startswith("notizen/") else "gedaechtnis/" + k): v for k, v in _inhalte().items()}
 
 
 def _inhalte() -> dict[str, str]:
@@ -322,6 +363,10 @@ def _durchgang(auftrag: str) -> tuple[str, str | None]:
     """Ein Durchgang mit dem Schreib Modell. Nur Read, Write, Edit, Glob, Grep, nur in den zwei Ordnern:
     Sie sind die Arbeitsordner, Bearbeiten dort ist ohne Rueckfrage erlaubt, alles andere wird abgelehnt.
     Gibt (Ausgabe, Fehler oder None) zurueck."""
+    from backend import brain
+    gespielt = brain.schreiben(auftrag)          # 9b: das Testgehirn spielt den Schreiber selbst
+    if gespielt is not None:
+        return gespielt
     gd, no = ordner()
     befehl = [shutil.which("claude") or "claude", "-p", "--model", config.GEDAECHTNIS_SCHREIBER,
               "--system-prompt", _regeln(),

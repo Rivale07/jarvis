@@ -141,6 +141,9 @@ GEDAECHTNIS_KONTEXT = True      # Uebersicht und Verhaltensregeln gehen bei jede
 # Persona von Jarvis, reiner Text. Wird beim Start eingelesen und ist der Systemprompt.
 # Fehlt sie, laeuft ein kurzer Standard aus backend/persona.py.
 PERSONA_DATEI = _Path(__file__).resolve().parent.parent / "privat" / "persona.md"
+# 9b: vorherige Fassungen von Gedaechtnis und Notizen fuer "Rueckgaengig" (backend/fassungen.py), nie im Repository
+FASSUNGEN_ORDNER = _Path(__file__).resolve().parent.parent / "privat" / "fassungen"
+FASSUNGEN_PRO_DATEI = 20
 
 # Wake Word "Hey Jarvis"
 WAKEWORD_AN = True
@@ -175,8 +178,8 @@ EINSTELLUNGEN_STANDARD = {
     "leiste_oben": True,           # kompakte Leiste immer oben
     "getippt_leise": True,         # getippte Fragen nur als Text, ohne Stimme und ohne Folgefrage
     "hologramm": True,
-    "fps": 60,                     # Bilder pro Sekunde, wenn etwas passiert (die Vorlage lief mit der Bildschirmrate)
-    "fps_ruhe": 20,                # in Ruhe (wartet, pausiert, kein Mikro), schont die Grafikkarte
+    "fps": 60,                     # Bilder pro Sekunde, immer gleich (9b: in Ruhe nicht weniger, das ruckelte).
+                                   # 0 = wie der Bildschirm (die Vorlage lief mit der Bildschirmrate)
     "schriftgroesse": 100,         # Prozent
     "taste_app": "win+shift+j",    # App zeigen und verstecken (geprueft 2026-12-09: frei)
     "taste_zuhoeren": TASTE_ZUHOEREN,
@@ -188,7 +191,5 @@ EINSTELLUNGEN_STANDARD = {
     "stimme_lautstaerke": 1.0,
     "autostart": True,
     "protokoll_tage": PROTOKOLL_TAGE,
-    # Hologramm Vorschlaege fuer Zustaende ohne eigene Form in der Vorlage (Oliver entscheidet beim Test)
-    "hologramm_sucht": "a",
-    "hologramm_pausiert": "a",
+    # 9b: die Varianten fuer "sucht" und "pausiert" sind fest (A: Scanner, A: Gedimmt), Olivers Wahl
 }

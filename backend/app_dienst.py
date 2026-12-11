@@ -18,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-from backend import ablauf, audio, config, einstellungen, fenster, gedaechtnis, protokoll
+from backend import ablauf, audio, claude_status, config, einstellungen, fassungen, fenster, gedaechtnis, protokoll
 
 WURZEL = Path(__file__).resolve().parent.parent
 
@@ -148,6 +148,14 @@ async def nachricht(ws, daten: dict) -> None:
             _persona_neu = True
             await fenster.senden("gehirn_neustart", zustand="wartet",
                                  text="Persona geändert: das Gehirn startet im nächsten ruhigen Moment neu.")
+    elif typ == "rueckgaengig":                 # 9b: letzte Aenderung am Gedaechtnis zuruecknehmen
+        aenderung_id = str(daten.get("id", ""))
+        ok, meldung = await asyncio.to_thread(gedaechtnis.rueckgaengig, aenderung_id)
+        await ws.send(json.dumps({"typ": "rueckgaengig_ok", "id": aenderung_id, "ok": ok, "meldung": meldung}))
+        if ok:
+            await fenster.senden("rueckgaengig_gemacht", id=aenderung_id)
+    elif typ == "claude_status":
+        await ws.send(json.dumps({"typ": "claude_status", **claude_status.daten()}))
     elif typ == "protokoll_live":
         await asyncio.to_thread(protokoll.live_oeffnen)
     elif typ == "beenden":
@@ -232,6 +240,21 @@ async def persona_wachen() -> None:
         await fenster.senden("gehirn_neustart", zustand="fertig", text="Neue Persona aktiv.")
 
 
+# ---------------------------------------------------------------- Gemerkt, Limit und Anmeldung (9b)
+
+def einrichten() -> None:
+    """Beim Start: Aenderungen am Gedaechtnis und der Stand bei Claude gehen an die App (aus jedem Faden)."""
+    gedaechtnis.bei_gemerkt(lambda a: fenster.aus_faden(fenster.senden("gemerkt", **fassungen.fuer_app(a))))
+    claude_status.bei_wechsel(lambda d: fenster.aus_faden(fenster.senden("claude_status", **d)))
+
+
+async def anmeldung_wachen() -> None:
+    """Liest beim Start und dann alle paar Stunden, wann die Anmeldung bei Claude ablaeuft (lokal, ohne Claude)."""
+    while True:
+        await asyncio.to_thread(claude_status.ablauf_pruefen)
+        await asyncio.sleep(claude_status.PRUEFEN_S)
+
+
 # ---------------------------------------------------------------- Pegel und Grafikkarte
 
 async def pegel_senden() -> None:
@@ -242,33 +265,26 @@ async def pegel_senden() -> None:
             await fenster.senden("pegel", quelle="mikro", wert=round(audio.pegel(), 4))
 
 
-def _grafikkarte_last() -> int | None:
-    """Wie beschaeftigt die Grafikkarte ist, in Prozent (gleiche Messung wie bei der Spracherkennung)."""
-    try:
-        aus = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=2,
-                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        return int(aus.stdout.split()[0])
-    except Exception:
-        return None
+spiel = None                   # 9b: grafikkarte.SpielWaechter, auch fuer den Ablauftest
 
 
 async def grafik_wachen() -> None:
-    """Schaut in Ruhe alle paar Sekunden, ob die Grafikkarte beschaeftigt ist (Spiel). Dann schlaeft das
-    Hologramm, bis sie wieder frei ist. Nur waehrend die App sichtbar ist und Jarvis ruht (beim Zuhoeren
-    und Erkennen beschaeftigt Whisper die Karte selbst)."""
-    beschaeftigt, hoch, tief = False, 0, 0
+    """Schaut alle paar Sekunden, ob ein fremdes Programm die Grafikkarte belegt (Spiel). Dann schlaeft das
+    Hologramm, bis es vorbei ist. Nur waehrend die App sichtbar ist (versteckt zeichnet sie ohnehin nicht).
+    9b: Gezaehlt wird nur fremde Last (backend/grafikkarte.py). Vorher zaehlte die ganze Karte, auch das
+    Hologramm selbst, und es schaltete sich alle 10 s selbst aus und wieder an."""
+    global spiel
+    from backend import grafikkarte
+    spiel = grafikkarte.SpielWaechter()
     while True:
         await asyncio.sleep(config.GPU_PRUEFEN_S)
-        if not _app_sichtbar or ablauf.jetzt() not in ("wartet", "pausiert", "kein_mikro"):
+        if not _app_sichtbar and not spiel.spiel:
             continue
-        last = await asyncio.to_thread(_grafikkarte_last)
-        if last is None:
-            continue
-        hoch, tief = (hoch + 1, 0) if last >= config.GPU_BESCHAEFTIGT_AB else (0, tief + 1)
-        neu = True if hoch >= 2 else (False if tief >= 2 else beschaeftigt)
-        if neu != beschaeftigt:
-            beschaeftigt = neu
-            protokoll.eintrag("Code", f"Grafikkarte {'beschäftigt' if neu else 'frei'} ({last} %): Hologramm "
-                                      f"{'schläft' if neu else 'wach'}")
-            await fenster.senden("grafik", beschaeftigt=neu, last=last)
+        ergebnis = await asyncio.to_thread(grafikkarte.fremde_last)
+        wechsel = spiel.schritt(ergebnis)
+        if wechsel:
+            art, grund = wechsel
+            protokoll.eintrag("Code", f"{'Spiel erkannt' if art == 'erkannt' else 'Spiel vorbei'}: {grund}. "
+                                      f"Hologramm {'schläft' if art == 'erkannt' else 'wach'}")
+            await fenster.senden("grafik", beschaeftigt=art == "erkannt", programm=ergebnis["programm"],
+                                 last=ergebnis["programm_last"])
