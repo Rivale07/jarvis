@@ -5,130 +5,175 @@
   <title>Jarvis</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<!-- Zwei Ansichten im selben Fenster: class "gross" oder "leiste" am body (backend/app.py schaltet um) -->
+<!-- 9b: Aufbau und Werte siehe docs/design.md. Zwei Ansichten im selben Fenster: class "gross" oder "leiste"
+     am body (backend/app.py schaltet um). Darueber die Seite fuer Einstellungen, Log und spaeter die Dev Schicht. -->
 <body class="gross" data-zustand="getrennt">
+  <!-- Symbole (16 x 16, Linien), einmal hier, ueberall mit <use> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-mikro" viewBox="0 0 16 16"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2.5"/></symbol>
+      <symbol id="i-mikro-aus" viewBox="0 0 16 16"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2.5M1.5 1.5l13 13"/></symbol>
+      <symbol id="i-leiste" viewBox="0 0 16 16"><rect x="1.5" y="5.5" width="13" height="5" rx="1.5"/><path d="M4 8h5"/></symbol>
+      <symbol id="i-gross" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="8" cy="7" r="2"/></symbol>
+      <symbol id="i-log" viewBox="0 0 16 16"><path d="M2 3.5h1.5M2 8h1.5M2 12.5h1.5M6 3.5h8M6 8h8M6 12.5h5"/></symbol>
+      <symbol id="i-einst" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></symbol>
+      <symbol id="i-dev" viewBox="0 0 16 16"><path d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4"/></symbol>
+      <symbol id="i-min" viewBox="0 0 16 16"><path d="M3.5 8.5h9"/></symbol>
+      <symbol id="i-max" viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1"/></symbol>
+      <symbol id="i-wieder" viewBox="0 0 16 16"><rect x="3" y="5.5" width="7.5" height="7.5" rx="1"/><path d="M5.5 5.5V4a1 1 0 0 1 1-1H12a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1h-1.5"/></symbol>
+      <symbol id="i-zu" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+      <symbol id="i-laut" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5zM11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.6a6 6 0 0 1 0 8.8"/></symbol>
+      <symbol id="i-leise" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5zM11 6l3.5 4M14.5 6 11 10"/></symbol>
+      <symbol id="i-kopieren" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5"/></symbol>
+      <symbol id="i-haken" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+      <symbol id="i-zurueck" viewBox="0 0 16 16"><path d="M9.5 3.5 5 8l4.5 4.5"/></symbol>
+      <symbol id="i-pfeil" viewBox="0 0 16 16"><path d="M4.5 6.5 8 10l3.5-3.5"/></symbol>
+      <symbol id="i-extern" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></symbol>
+      <symbol id="i-gemerkt" viewBox="0 0 16 16"><path d="M4 2h8v12l-4-3-4 3z"/></symbol>
+      <symbol id="i-rueck" viewBox="0 0 16 16"><path d="M3 6.5h7a3.5 3.5 0 0 1 0 7H6M5.5 4 3 6.5 5.5 9"/></symbol>
+    </defs>
+  </svg>
+
   <canvas id="holo"></canvas>
 
-  <!-- Kopf: zum Ziehen des Fensters, Knoepfe rechts -->
-  <header id="kopf" class="ziehen pywebview-drag-region">
-    <div id="titel"><b>Jarvis</b> <span id="kopf-zustand">Verbinde ...</span></div>
-    <div class="knoepfe nicht-ziehen">
-      <button id="k-stumm" class="stumm-knopf" type="button" title="Mikro stumm (wie Pausieren im Tray)">Mikro an</button>
-      <button id="k-einst" type="button" title="Einstellungen">Einstellungen</button>
-      <button id="k-ansicht" type="button" title="Zur kompakten Leiste">Leiste</button>
-      <button id="k-weg" class="nur-app" type="button" title="Verstecken (Win+Shift+J holt sie zurück)">–</button>
+  <!-- Kopf: Ziehen am Kopf, Doppelklick maximiert (WebView2 macht das wie bei einem normalen Fenster) -->
+  <header id="kopf" class="ziehen">
+    <div id="titel">
+      <b>Jarvis</b>
+      <span id="zustand-marke" class="marke"><i class="punkt"></i><span id="kopf-zustand">Verbinde ...</span></span>
+    </div>
+    <div class="knoepfe">
+      <button id="k-stumm" class="symbol schalter-knopf" type="button" data-tipp="Mikro stumm"><svg><use href="#i-mikro"/></svg></button>
+      <button id="k-leiste" class="symbol" type="button" data-tipp="Zur kompakten Leiste"><svg><use href="#i-leiste"/></svg></button>
+      <button id="k-log" class="symbol" type="button" data-tipp="Log: Ereignisse und Protokoll"><svg><use href="#i-log"/></svg></button>
+      <button id="k-einst" class="symbol" type="button" data-tipp="Einstellungen"><svg><use href="#i-einst"/></svg></button>
+      <button id="k-dev" class="symbol" type="button" data-tipp="Dev Schicht (kommt in Schritt 12)" hidden><svg><use href="#i-dev"/></svg></button>
+      <span class="trenner nur-app"></span>
+      <div class="fenster-knoepfe nur-app">
+        <button class="symbol f-min" type="button" data-tipp="Minimieren"><svg><use href="#i-min"/></svg></button>
+        <button class="symbol f-max" type="button" data-tipp="Maximieren"><svg><use href="#i-max"/></svg></button>
+        <button class="symbol f-zu" type="button" data-tipp="Schliessen (Jarvis hört weiter, im Tray)"><svg><use href="#i-zu"/></svg></button>
+      </div>
     </div>
   </header>
 
-  <!-- Grosse Ansicht -->
-  <aside id="seite">
-    <section id="status">
-      <div id="zustand-name">Verbinde ...</div>
-      <div id="zustand-info"></div>
-      <div id="restzeit"><div id="restzeit-balken"></div></div>
-    </section>
-    <section>
-      <h3>Gehirn</h3>
-      <div id="gehirn-schild" class="gehirn">–</div>
-      <div id="zeiten" class="klein"></div>
-    </section>
-    <section>
-      <h3>Mikro</h3>
-      <div id="mikro" class="klein">–</div>
-      <div id="grafik-hinweis" class="klein"></div>
-    </section>
-    <section id="ereignisse-teil">
-      <h3>Ereignisse</h3>
-      <ul id="ereignisse"></ul>
-    </section>
-  </aside>
+  <!-- Band: Limit erreicht, Anmeldung abgelaufen oder laeuft bald ab -->
+  <div id="band" hidden><span id="band-text"></span></div>
 
-  <main id="mitte">
-    <div id="holo-platz"></div>
-    <div id="chips"></div>
-    <div id="gespraech">
-      <div id="frueher"></div>
-      <div id="du"></div>
-      <div id="antwort"></div>
-    </div>
+  <!-- Buehne: Hologramm mittig, darunter das Gespraech. Rechts ist Platz fuer die Canvas aus Schritt 11 -->
+  <main id="buehne">
+    <section id="mitte">
+      <div id="holo-platz"></div>
+      <div id="gespraech" class="ausblenden">
+        <div id="verlauf"></div>
+      </div>
+    </section>
+    <aside id="canvas-platz" hidden></aside>
   </main>
 
   <footer id="unten">
     <form id="eingabe" autocomplete="off">
-      <select id="modell" title="Modell für getippte Fragen (Sprache läuft immer auf Auto)">
-        <option value="auto">Auto</option>
-        <option value="haiku">Haiku</option>
-        <option value="sonnet">Sonnet</option>
-        <option value="opus">Opus</option>
-      </select>
-      <input id="text" placeholder="Hier tippen und Enter. Leertaste (ausserhalb) zum Reden, Esc für Stopp" disabled>
-      <button id="leise" type="button" class="an" title="Getippt heisst leise: Antwort nur als Text">Leise</button>
+      <div id="modell" class="auswahl" data-wert="auto" data-tipp="Modell für getippte Fragen (Sprache läuft immer auf Auto)"></div>
+      <input id="text" placeholder="Hier tippen und Enter" disabled>
+      <button id="leise" class="symbol gross-symbol schalter-knopf" type="button"><svg><use href="#i-leise"/></svg></button>
     </form>
   </footer>
 
   <!-- Kompakte Leiste -->
-  <div id="leiste" class="ziehen pywebview-drag-region">
+  <div id="leiste" class="ziehen">
     <div id="l-punkt"></div>
     <div id="l-text">
       <div id="l-oben"><b id="l-zustand">Verbinde ...</b> <span id="l-pegel"><i></i></span> <span id="l-gehirn"></span></div>
       <div id="l-du"></div>
       <div id="l-satz"></div>
     </div>
-    <div class="knoepfe nicht-ziehen">
-      <button id="l-stumm" class="stumm-knopf" type="button" title="Mikro stumm">Mikro an</button>
-      <button id="l-gross" type="button" title="Zur grossen Ansicht">Gross</button>
+    <div class="knoepfe">
+      <button id="l-stumm" class="symbol schalter-knopf" type="button" data-tipp="Mikro stumm"><svg><use href="#i-mikro"/></svg></button>
+      <button id="l-gross" class="symbol" type="button" data-tipp="Zur grossen Ansicht"><svg><use href="#i-gross"/></svg></button>
+      <button id="l-zu" class="symbol nur-app" type="button" data-tipp="Verstecken (Jarvis hört weiter, im Tray)"><svg><use href="#i-zu"/></svg></button>
     </div>
   </div>
 
-  <div id="griff" class="nur-app nicht-ziehen" title="Grösse ändern"></div>
+  <!-- Seite ueber das ganze Fenster: Einstellungen, Log, spaeter Dev Schicht -->
+  <section id="seite" hidden>
+    <header class="seite-kopf ziehen">
+      <button id="zurueck" type="button" class="knopf flach" data-tipp="Zurück (Esc)"><svg><use href="#i-zurueck"/></svg><span>Zurück</span></button>
+      <h1 id="seite-titel">Einstellungen</h1>
+      <div class="knoepfe">
+        <div class="fenster-knoepfe nur-app">
+          <button class="symbol f-min" type="button" data-tipp="Minimieren"><svg><use href="#i-min"/></svg></button>
+          <button class="symbol f-max" type="button" data-tipp="Maximieren"><svg><use href="#i-max"/></svg></button>
+          <button class="symbol f-zu" type="button" data-tipp="Schliessen (Jarvis hört weiter, im Tray)"><svg><use href="#i-zu"/></svg></button>
+        </div>
+      </div>
+    </header>
+    <div class="seite-koerper">
+      <nav id="kategorien">
+        <button type="button" data-kat="app" class="an">App</button>
+        <button type="button" data-kat="jarvis">Jarvis</button>
+        <button type="button" data-kat="hologramm">Hologramm</button>
+        <button type="button" data-kat="editor">Persona und Gedächtnis</button>
+        <button type="button" data-kat="log">Log</button>
+        <button type="button" data-kat="dev" hidden>Dev Schicht</button>
+      </nav>
+      <div id="seite-inhalt">
+        <div data-kat="app" class="kategorie an"><div class="felder"></div></div>
+        <div data-kat="jarvis" class="kategorie"><div class="felder"></div></div>
+        <div data-kat="hologramm" class="kategorie">
+          <div class="felder"></div>
+          <div id="vorschau">
+            <div id="vorschau-buehne"><canvas id="holo-klein"></canvas></div>
+            <div id="vorschau-knoepfe"></div>
+            <p class="hilfe">Klick auf einen Zustand: die Vorschau zeigt ihn. Die grosse Ansicht zeichnet nicht, solange diese Seite offen ist.</p>
+          </div>
+        </div>
+        <div data-kat="editor" class="kategorie">
+          <div id="editor">
+            <ul id="editor-liste" class="liste"></ul>
+            <div id="editor-rechts">
+              <div id="editor-kopf"><b id="editor-name">Datei wählen</b><span id="editor-meldung" class="hilfe"></span></div>
+              <textarea id="editor-text" spellcheck="false" disabled></textarea>
+              <div id="editor-knoepfe">
+                <button id="editor-speichern" class="knopf primaer" type="button" disabled>Speichern</button>
+                <button id="editor-rueck" class="knopf" type="button" disabled data-tipp="Die letzte Änderung an dieser Datei zurücknehmen"><svg><use href="#i-rueck"/></svg><span>Rückgängig</span></button>
+                <span class="hilfe">Gesperrt, solange der Gedächtnis-Schreiber läuft. Eine geänderte Persona wirkt nach einem Neustart des Gehirns im nächsten ruhigen Moment.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-kat="log" class="kategorie">
+          <div id="log-kopf">
+            <div id="log-mikro"><span class="hilfe">Mikro</span> <b id="mikro">–</b></div>
+            <button id="protokoll-live" class="knopf" type="button" data-tipp="Das ganze Protokoll von heute, live, in einem eigenen Fenster"><svg><use href="#i-extern"/></svg><span>Protokoll live</span></button>
+          </div>
+          <ol id="log-liste"></ol>
+        </div>
+        <div data-kat="dev" class="kategorie" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fenster fuer vorher und nachher (Gemerkt) -->
+  <div id="dialog-grund" hidden>
+    <div id="dialog" role="dialog" aria-modal="true">
+      <header><b id="dialog-titel"></b><button id="dialog-zu" class="symbol" type="button" data-tipp="Schliessen (Esc)"><svg><use href="#i-zu"/></svg></button></header>
+      <div id="dialog-inhalt"></div>
+      <footer><span id="dialog-meldung" class="hilfe"></span><button id="dialog-rueck" class="knopf" type="button"><svg><use href="#i-rueck"/></svg><span>Rückgängig</span></button></footer>
+    </div>
+  </div>
 
   <!-- Rechtsklick Menue -->
   <div id="menue" hidden>
     <button data-m="ansicht" type="button">Ansicht wechseln</button>
     <button data-m="stumm" type="button">Mikro stumm</button>
     <button data-m="einst" type="button">Einstellungen</button>
+    <button data-m="log" type="button">Log</button>
     <button data-m="protokoll" type="button">Protokoll live</button>
     <hr>
     <button data-m="beenden" type="button">Jarvis beenden</button>
   </div>
 
-  <!-- Einstellungen -->
-  <section id="einst" hidden>
-    <div id="einst-kopf" class="ziehen pywebview-drag-region">
-      <b>Einstellungen</b>
-      <nav class="nicht-ziehen">
-        <button data-tab="app" type="button" class="an">App</button>
-        <button data-tab="jarvis" type="button">Jarvis</button>
-        <button data-tab="hologramm" type="button">Hologramm</button>
-        <button data-tab="editor" type="button">Persona und Gedächtnis</button>
-      </nav>
-      <button id="einst-zu" class="nicht-ziehen" type="button">Schliessen</button>
-    </div>
-    <div id="einst-inhalt">
-      <div data-seite="app" class="seite an"></div>
-      <div data-seite="jarvis" class="seite"></div>
-      <div data-seite="hologramm" class="seite">
-        <div id="vorschau-teil">
-          <p class="klein">Vorschau: Klick auf einen Zustand, das Hologramm zeigt ihn (hinter diesem Fenster). Danach zeigt es wieder, was Jarvis wirklich tut.</p>
-          <div id="vorschau-knoepfe"></div>
-        </div>
-      </div>
-      <div data-seite="editor" class="seite">
-        <div id="editor">
-          <ul id="editor-liste"></ul>
-          <div id="editor-rechts">
-            <div id="editor-kopf"><b id="editor-name">Datei wählen</b> <span id="editor-meldung" class="klein"></span></div>
-            <textarea id="editor-text" spellcheck="false" disabled></textarea>
-            <div id="editor-knoepfe">
-              <button id="editor-speichern" type="button" disabled>Speichern</button>
-              <span class="klein">Gedächtnis und Notizen sind gesperrt, solange der Gedächtnis-Schreiber läuft. Eine geänderte Persona wirkt nach einem Neustart des Gehirns im nächsten ruhigen Moment.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
+  <div id="tipp" hidden></div>
   <div id="meldung"></div>
 
   <script src="hologramm.js"></script>

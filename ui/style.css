@@ -1,169 +1,322 @@
-/* Aussehen wie die Hologramm Vorlage (docs/design/hologramm_vorlage.html): fast schwarz, eisblau, Segoe UI.
-   --c, --ca, --cb setzt das Hologramm laufend (Farbe der Form). --schrift: Einstellung Schriftgroesse. */
-:root{--c:rgb(150,205,255);--ca:rgba(150,205,255,.35);--cb:rgba(150,205,255,.08);--schrift:1;
-  --seite:270px;--kopf:42px}
+/* Jarvis, Aussehen (9b). Alle Werte kommen aus den Variablen unten, nie direkt (Regeln: docs/design.md).
+   Farben und Schrift aus der Hologramm Vorlage (docs/design/hologramm_vorlage.html): fast schwarz, eisblau,
+   Segoe UI. --c, --ca, --cb setzt das Hologramm laufend (Farbe der Form). --schrift: Einstellung Schriftgroesse. */
+:root{
+  /* Farben */
+  --c:rgb(150,205,255);--ca:rgba(150,205,255,.35);--cb:rgba(150,205,255,.08);
+  --grund:#01040a;            /* Hintergrund, wie die Vorlage */
+  --flaeche:#0b151c;          /* Menues, Fenster, Band (undurchsichtig) */
+  --flaeche-2:#08111a;        /* Seite: Seitenleiste */
+  --feld:rgba(255,255,255,.04);
+  --text:#d8e6ee;--text-hell:#e6f2f8;--text-leise:#9fb3c0;--platzhalter:#6f8794;--auf-akzent:#02060a;
+  --gut:#7fe0a0;--warn:#ffb070;--fehler:#ffc9d2;--rot:#e0503c;--rot-grund:#5a1f26;
+  --neu-grund:rgba(127,224,160,.12);--weg-grund:rgba(255,120,120,.12);
+  /* Schrift: Groessen mal Einstellung */
+  --schrift:1;--sans:"Segoe UI",system-ui,sans-serif;--mono:Consolas,"Cascadia Mono",monospace;
+  --s-xs:calc(11px*var(--schrift));--s-s:calc(12px*var(--schrift));--s-m:calc(13px*var(--schrift));
+  --s-n:calc(14px*var(--schrift));--s-l:calc(16px*var(--schrift));--s-xl:calc(19px*var(--schrift));
+  --s-titel:calc(20px*var(--schrift));
+  /* Abstaende */
+  --a1:4px;--a2:8px;--a3:12px;--a4:16px;--a5:24px;--a6:32px;
+  /* Ecken, Linien, Schatten */
+  --e-s:6px;--e-m:8px;--e-l:12px;--e-rund:999px;
+  --linie:1px solid var(--ca);--linie-fein:1px solid var(--cb);
+  --schatten:0 8px 30px #000a;--leuchten:0 0 22px var(--ca);
+  /* Masse */
+  --kopf:44px;--fuss:70px;--knopf:32px;--symbol:16px;--spalte:760px;--seitenleiste:220px;
+  --uebergang:.2s;
+  color-scheme:dark;
+}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
-html,body{height:100%;background:#01040a;color:#d8e6ee;font:calc(14px*var(--schrift))/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+html,body{height:100%;background:var(--grund);color:var(--text);font:var(--s-n)/1.5 var(--sans);overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
-button{font-size:calc(13px*var(--schrift));color:#d8e6ee;background:var(--cb);border:1px solid var(--ca);border-radius:8px;padding:6px 11px;cursor:pointer;min-height:32px;transition:background .2s,color .2s}
-button:hover{background:var(--ca)}
-button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-button.an{background:var(--c);color:#02060a;border-color:var(--c)}
-.klein{font-size:calc(12px*var(--schrift));opacity:.65}
-h3{font-size:calc(11px*var(--schrift));font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.45;margin:0 0 4px}
-.nur-app{display:none}
-body.app .nur-app{display:block}
+[hidden]{display:none !important}
+.hilfe{font-size:var(--s-s);color:var(--text-leise)}
 
-/* Ziehen: WebView2 zieht das Fenster nativ ueber app-region, pywebview sonst ueber die Klasse */
+/* Schmale Scrollbalken ueberall */
+*{scrollbar-width:thin;scrollbar-color:var(--ca) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--ca);border-radius:var(--e-rund);border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-button{display:none}
+::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- Knoepfe ---------- */
+.knopf,.symbol{display:inline-flex;align-items:center;justify-content:center;gap:var(--a2);white-space:nowrap;flex:none;
+  min-height:var(--knopf);border:var(--linie);border-radius:var(--e-m);background:var(--cb);color:var(--text);cursor:pointer;
+  font-size:var(--s-m);transition:background var(--uebergang),color var(--uebergang),border-color var(--uebergang)}
+.knopf{padding:0 var(--a3)}
+.knopf:hover,.symbol:hover{background:var(--ca)}
+.knopf:disabled,.symbol:disabled{opacity:.4;cursor:default;background:var(--cb)}
+.knopf.primaer{background:var(--c);color:var(--auf-akzent);border-color:var(--c)}
+.knopf.flach{background:none;border-color:transparent}
+.knopf.flach:hover{background:var(--cb)}
+.symbol{width:var(--knopf);padding:0;border-color:transparent;background:none}
+.symbol.gross-symbol{width:42px;min-height:42px;border-radius:var(--e-l)}
+svg{width:var(--symbol);height:var(--symbol);fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#i-gemerkt,.voll svg{fill:currentColor}
+/* Schalt Knoepfe: der Zustand steht im Symbol, eingeschaltet in Akzent */
+.schalter-knopf.an{color:var(--c);background:var(--cb)}
+.schalter-knopf.warn{color:#ffd6d0;background:var(--rot-grund);border-color:var(--rot)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.trenner{width:1px;height:20px;background:var(--cb);margin:0 var(--a1);flex:none}
+.knoepfe{display:flex;gap:var(--a1);align-items:center;flex:none}
+.fenster-knoepfe{display:flex;gap:2px}
+.fenster-knoepfe .symbol{width:40px;border-radius:var(--e-s)}
+.fenster-knoepfe .f-zu:hover{background:var(--rot);color:#fff}
+.nur-app{display:none !important}
+body.app .nur-app{display:flex !important}
+
+/* Marken: kleine Pillen (Zustand, abgebrochen, Gemerkt, Gehirn) */
+.marke{display:inline-flex;align-items:center;gap:var(--a1);padding:1px var(--a2);border:var(--linie-fein);border-radius:var(--e-rund);
+  font-size:var(--s-xs);line-height:1.6;white-space:nowrap;color:var(--text-leise);background:var(--feld);vertical-align:middle}
+button.marke{cursor:pointer;font-family:inherit}
+button.marke:hover{border-color:var(--ca);color:var(--text)}
+.marke svg{width:12px;height:12px}
+.punkt{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+
+/* Ziehen: WebView2 zieht das Fenster nativ ueber app-region (auch Doppelklick und Andocken) */
 .ziehen{app-region:drag;-webkit-app-region:drag;user-select:none}
-.nicht-ziehen,.ziehen button,.ziehen input,.ziehen select{app-region:no-drag;-webkit-app-region:no-drag}
+.ziehen button,.ziehen input,.ziehen .auswahl,.ziehen a{app-region:no-drag;-webkit-app-region:no-drag}
 
 /* ---------- Hologramm ---------- */
 #holo{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:default;touch-action:none;z-index:0}
 
 /* ---------- Grosse Ansicht ---------- */
-#kopf{position:fixed;top:0;left:0;right:0;height:var(--kopf);display:flex;align-items:center;justify-content:space-between;
-  padding:0 10px 0 16px;z-index:3;background:linear-gradient(#01040acc,#01040a00)}
-#titel b{color:var(--c);text-shadow:0 0 18px var(--ca);font-weight:600;letter-spacing:.04em}
-#kopf-zustand{opacity:.6;margin-left:8px;font-size:calc(13px*var(--schrift))}
-.knoepfe{display:flex;gap:6px;align-items:center}
-.stumm-knopf.stumm{background:#5a1f26;border-color:#e0503c;color:#ffd6d0}
+#kopf{position:fixed;top:0;left:0;right:0;height:var(--kopf);display:flex;align-items:center;justify-content:space-between;gap:var(--a3);
+  padding:0 var(--a1) 0 var(--a4);z-index:3}
+#titel{display:flex;align-items:center;gap:var(--a2);min-width:0;overflow:hidden}
+#titel b{color:var(--c);text-shadow:var(--leuchten);font-weight:600;letter-spacing:.04em;font-size:var(--s-l);flex:none}
+#zustand-marke{cursor:default}
+body[data-zustand=hoert] #zustand-marke .punkt,body[data-zustand=folgefrage] #zustand-marke .punkt{animation:pulsieren 1.2s ease-in-out infinite}
+body[data-zustand=erkennt] #zustand-marke .punkt,body[data-zustand=denkt] #zustand-marke .punkt,body[data-zustand=sucht] #zustand-marke .punkt{animation:blinken .8s ease-in-out infinite}
+body[data-zustand=pausiert] .punkt,body[data-zustand=getrennt] .punkt{background:#555}
+body[data-zustand=kein_mikro] .punkt{background:var(--rot)}
+#zustand-marke .rest{display:block;position:absolute;left:0;bottom:0;height:2px;background:var(--c);border-radius:2px}
+#zustand-marke{position:relative;overflow:hidden}
 
-#seite{position:fixed;top:var(--kopf);left:12px;bottom:76px;width:var(--seite);z-index:2;display:flex;flex-direction:column;gap:14px;
-  padding:14px;border:1px solid var(--cb);border-radius:12px;background:rgba(1,4,10,.55);backdrop-filter:blur(4px);overflow:hidden}
-#zustand-name{font-size:calc(22px*var(--schrift));line-height:1.1;color:var(--c);text-shadow:0 0 22px var(--ca)}
-#zustand-info{font-size:calc(12.5px*var(--schrift));opacity:.7;margin-top:4px}
-#restzeit{height:3px;margin-top:8px;background:var(--cb);border-radius:2px;overflow:hidden;visibility:hidden}
-#restzeit.an{visibility:visible}
-#restzeit-balken{height:100%;width:100%;background:var(--c)}
-.gehirn{display:inline-block;font-size:calc(12px*var(--schrift));padding:2px 9px;border-radius:10px;background:#1c3358;color:#9cc4ff}
-.gehirn.sonnet{background:#3a2a55;color:#d4b8ff}
-.gehirn.opus{background:#4a3416;color:#ffd59a}
-#zeiten{margin-top:6px}
-#zeiten b.gut{color:#7fe0a0;font-weight:600}
-#zeiten b.langsam{color:#ffb070;font-weight:600}
-#grafik-hinweis:empty{display:none}
-#ereignisse-teil{flex:1;display:flex;flex-direction:column;min-height:0}
-#ereignisse{list-style:none;font-size:calc(12px*var(--schrift));opacity:.7;overflow-y:auto;flex:1}
-#ereignisse li{padding:1px 0}
-#ereignisse li b{font-weight:500;opacity:.6;margin-right:6px}
+#band{position:fixed;top:var(--kopf);left:50%;transform:translateX(-50%);z-index:4;max-width:min(720px,calc(100% - 2*var(--a4)));
+  padding:var(--a2) var(--a4);border:1px solid var(--warn);border-radius:var(--e-l);background:var(--flaeche);box-shadow:var(--schatten);
+  color:var(--text);font-size:var(--s-m);text-align:center;overflow-wrap:anywhere}
+#band.fehler{border-color:var(--rot)}
+#band b{color:var(--warn)}
+#band.fehler b{color:var(--fehler)}
+#band code{font-family:var(--mono);background:var(--feld);padding:0 var(--a1);border-radius:var(--e-s);white-space:nowrap}
 
-#mitte{position:fixed;top:var(--kopf);left:calc(var(--seite) + 24px);right:12px;bottom:76px;z-index:1;display:flex;flex-direction:column;align-items:center;pointer-events:none}
-#holo-platz{flex:0 0 52%;width:100%}
-#chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:26px;margin-bottom:6px}
-.chip{font-size:calc(12px*var(--schrift));padding:3px 10px;border-radius:12px;border:1px solid var(--ca);background:var(--cb);transition:opacity .6s}
-.chip.laeuft::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:6px;animation:blinken .8s ease-in-out infinite;vertical-align:middle}
+#buehne{position:fixed;top:var(--kopf);bottom:var(--fuss);left:0;right:0;z-index:1;display:flex;pointer-events:none}
+#mitte{flex:1;display:flex;flex-direction:column;align-items:center;min-height:0}
+#holo-platz{flex:0 0 auto;height:50vh;width:100%}
+#canvas-platz{flex:0 0 0}
+#gespraech{flex:1;width:min(var(--spalte),calc(100% - 2*var(--a4)));overflow-y:auto;pointer-events:auto;min-height:0;
+  padding:var(--a3) var(--a2) var(--a4)}
+/* weich aus- und einblenden oben und unten, damit keine halb abgeschnittene Zeile hart am Rand steht */
+.ausblenden{-webkit-mask-image:linear-gradient(transparent,#000 var(--a5),#000 calc(100% - var(--a4)),transparent);
+  mask-image:linear-gradient(transparent,#000 var(--a5),#000 calc(100% - var(--a4)),transparent)}
+#verlauf{display:flex;flex-direction:column;gap:var(--a4)}
+.paar{display:flex;flex-direction:column;align-items:center;gap:var(--a1);text-align:center;overflow-wrap:anywhere}
+.paar.alt{opacity:.42;transition:opacity .4s}
+.paar.alt:hover{opacity:.75}
+.du{font-size:var(--s-m);color:var(--text-leise)}
+.du small{opacity:.65;margin-left:var(--a2);font-size:var(--s-xs)}
+.chips{display:flex;gap:var(--a1);flex-wrap:wrap;justify-content:center}
+.chips:empty{display:none}
+.chip{font-size:var(--s-s);padding:2px var(--a3);border-radius:var(--e-rund);border:var(--linie);background:var(--cb);transition:opacity .6s;white-space:nowrap}
+.chip.laeuft::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:var(--a2);animation:blinken .8s ease-in-out infinite;vertical-align:middle}
 .chip.fertig{opacity:.45}
 @keyframes blinken{50%{opacity:.3}}
-#gespraech{flex:1;width:min(760px,100%);overflow-y:auto;pointer-events:auto;text-align:center;padding:0 8px 8px;scrollbar-width:thin}
-#frueher .paar{opacity:.38;font-size:calc(13.5px*var(--schrift));margin-bottom:14px;text-align:left}
-#frueher .paar .f{color:#9fb3c0}
-#du{font-size:calc(13.5px*var(--schrift));color:#9fb3c0;opacity:0;transition:opacity .4s;margin-bottom:6px}
-#du.an{opacity:.8}
-#du small{opacity:.6;margin-left:6px}
-#antwort{font-size:calc(19px*var(--schrift));line-height:1.5;min-height:1.5em;transition:opacity .8s}
-#antwort.ruht{opacity:.75}
-#antwort .info{display:block;font-size:calc(11.5px*var(--schrift));opacity:.45;margin-top:8px}
+@keyframes pulsieren{0%,100%{box-shadow:0 0 0 0 var(--ca)}50%{box-shadow:0 0 0 6px transparent}}
+.antwort{font-size:var(--s-xl);line-height:1.5;min-height:1.5em;width:100%;transition:opacity .8s}
+.paar.alt .antwort{font-size:var(--s-n)}
 /* Woerter wie in der Vorlage: verschwommen einblenden */
-#antwort .w,#l-satz .w{opacity:0;filter:blur(5px);transition:opacity .28s,filter .28s;display:inline-block;margin-right:.28em}
-#antwort .w.on,#l-satz .w.on{opacity:1;filter:none}
-/* aeltere Saetze verblassen */
-#antwort .satz{transition:opacity 1.2s}
-#antwort .satz.alt{opacity:.55}
-#antwort .satz.aelter{opacity:.3}
-#antwort .cut{opacity:.55;font-size:calc(13px*var(--schrift));margin-left:.3em;cursor:pointer;border-bottom:1px dotted currentColor}
-#antwort .rest{opacity:.4;font-size:.85em}
-#antwort .fehler{color:#ffc9d2}
-/* leise: gleich als Text, sauber formatiert */
-#antwort.leise{text-align:left;font-size:calc(15.5px*var(--schrift))}
-#antwort.leise p{margin:0 0 .6em}
-#antwort.leise ul,#antwort.leise ol{margin:0 0 .6em 1.3em}
-#antwort.leise h1,#antwort.leise h2,#antwort.leise h3,#antwort.leise h4{font-size:1.05em;color:var(--c);opacity:1;text-transform:none;letter-spacing:0;margin:.4em 0 .3em}
-#antwort.leise code{font-family:Consolas,monospace;background:rgba(255,255,255,.06);padding:0 4px;border-radius:4px;font-size:.92em}
-#antwort.leise pre{background:rgba(255,255,255,.05);border:1px solid var(--cb);border-radius:8px;padding:8px 10px;overflow-x:auto;margin:0 0 .6em}
-#antwort.leise pre code{background:none;padding:0}
-#antwort a{color:var(--c)}
+.antwort .w,#l-satz .w{opacity:0;filter:blur(5px);transition:opacity .28s,filter .28s;display:inline-block;margin-right:.28em}
+.antwort .w.on,#l-satz .w.on{opacity:1;filter:none}
+.antwort .satz{transition:opacity 1.2s}
+.antwort .satz.alt{opacity:.55}
+.antwort .satz.aelter{opacity:.3}
+.paar.alt .antwort .satz{opacity:1}
+.antwort .rest{opacity:.45;font-size:.85em}
+.antwort .fehler{color:var(--fehler);font-size:var(--s-n)}
+.antwort .marke{margin-left:var(--a2)}
+/* leise und im Verlauf: als Text, sauber formatiert. Absaetze mittig wie gesprochen, Listen und Code links */
+.antwort.text{font-size:var(--s-l)}
+.antwort.text p{margin:0 0 .6em}
+.antwort.text ul,.antwort.text ol{display:inline-block;text-align:left;margin:0 0 .6em 1.3em;max-width:100%}
+.antwort.text h2,.antwort.text h3,.antwort.text h4,.antwort.text h5{font-size:1.05em;color:var(--c);margin:.4em 0 .3em}
+.antwort code{font-family:var(--mono);background:var(--feld);padding:0 var(--a1);border-radius:var(--e-s);font-size:.92em}
+.code{position:relative;text-align:left;margin:0 0 .6em}
+.antwort pre{text-align:left;max-width:100%;background:var(--feld);border:var(--linie-fein);border-radius:var(--e-m);
+  padding:var(--a2) var(--a3);padding-right:40px;overflow-x:auto;font-size:var(--s-m);margin:0 0 .6em}
+.code pre{margin:0}
+.code pre code{background:none;padding:0}
+.code .kopieren{position:absolute;top:var(--a1);right:var(--a1)}
+.antwort a{color:var(--c)}
+.fuss{display:flex;flex-wrap:wrap;gap:var(--a1) var(--a2);justify-content:center;align-items:center;font-size:var(--s-xs);color:var(--text-leise)}
+.fuss:empty{display:none}
+.fuss .zeiten b.gut{color:var(--gut);font-weight:600}
+.fuss .zeiten b.langsam{color:var(--warn);font-weight:600}
+.quellen{display:flex;flex-wrap:wrap;gap:var(--a1);justify-content:center;width:100%}
+.quellen:empty{display:none}
+.quelle{max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.gehirn{font-size:var(--s-xs);padding:0 var(--a2);border-radius:var(--e-rund);background:#1c3358;color:#9cc4ff;white-space:nowrap}
+.gehirn.sonnet{background:#3a2a55;color:#d4b8ff}
+.gehirn.opus{background:#4a3416;color:#ffd59a}
+.kopieren.symbol{width:26px;min-height:26px;color:var(--text-leise)}
+.kopieren.symbol svg{width:14px;height:14px}
+.kopieren.ok{color:var(--gut)}
+.marke.gemerkt{color:var(--c);border-color:var(--ca)}
+.marke.gemerkt.weg{color:var(--text-leise);border-color:var(--cb);text-decoration:line-through}
 
-#unten{position:fixed;left:calc(var(--seite) + 24px);right:12px;bottom:14px;z-index:2;display:flex;justify-content:center}
-#eingabe{display:flex;gap:8px;width:min(760px,100%);align-items:center}
-#text{flex:1;font-size:calc(16px*var(--schrift));color:#e6f2f8;background:rgba(255,255,255,.04);border:1px solid var(--ca);border-radius:10px;padding:9px 14px;min-height:42px}
-#text::placeholder{color:#6f8794}
-#modell{background:rgba(255,255,255,.04);border:1px solid var(--ca);border-radius:10px;padding:9px 8px;min-height:42px}
-#modell option{background:#0b151c}
-#leise{min-height:42px}
+#unten{position:fixed;left:0;right:0;bottom:0;height:var(--fuss);z-index:2;display:flex;justify-content:center;align-items:center;padding:0 var(--a4)}
+#eingabe{display:flex;gap:var(--a2);width:min(var(--spalte),100%);align-items:center}
+#text{flex:1;font-size:var(--s-l);color:var(--text-hell);background:var(--feld);border:var(--linie);border-radius:var(--e-l);padding:var(--a2) var(--a4);min-height:42px}
+#text::placeholder{color:var(--platzhalter)}
 
-#griff{position:fixed;right:0;bottom:0;width:16px;height:16px;z-index:6;cursor:nwse-resize;
-  background:linear-gradient(135deg,transparent 55%,var(--ca) 55%,var(--ca) 62%,transparent 62%,transparent 75%,var(--ca) 75%,var(--ca) 82%,transparent 82%)}
+/* ---------- Auswahlfeld (eigenes, statt select) ---------- */
+.auswahl{position:relative;flex:none}
+.auswahl>button{display:inline-flex;align-items:center;justify-content:space-between;gap:var(--a2);white-space:nowrap;min-height:var(--knopf);
+  padding:0 var(--a2) 0 var(--a3);border:var(--linie);border-radius:var(--e-m);background:var(--feld);cursor:pointer;min-width:120px;width:100%}
+#modell>button{min-height:42px;border-radius:var(--e-l);min-width:96px}
+.auswahl>button:hover{background:var(--cb)}
+.auswahl ul{position:fixed;z-index:40;list-style:none;padding:var(--a1);border:var(--linie);border-radius:var(--e-m);background:var(--flaeche);
+  box-shadow:var(--schatten);min-width:140px;max-height:60vh;overflow-y:auto}
+.auswahl li{padding:var(--a1) var(--a3);border-radius:var(--e-s);cursor:pointer;white-space:nowrap}
+.auswahl li:hover,.auswahl li.fokus{background:var(--cb)}
+.auswahl li.an{color:var(--c)}
 
-/* Hologramm aus (Einstellung): die Form faellt weg, der Text rueckt hoch */
-body.ohne-holo #holo{display:none}
-body.ohne-holo #holo-platz{flex:0 0 6%}
+/* ---------- Schalter (statt Checkbox) ---------- */
+.schalter{position:relative;width:40px;height:22px;flex:none;border-radius:var(--e-rund);border:var(--linie);background:var(--feld);cursor:pointer;transition:background var(--uebergang)}
+.schalter::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--text-leise);transition:transform var(--uebergang),background var(--uebergang)}
+.schalter[aria-checked=true]{background:var(--ca);border-color:var(--c)}
+.schalter[aria-checked=true]::after{transform:translateX(18px);background:var(--c)}
+
+/* ---------- Regler mit Zahl ---------- */
+.regler{display:flex;align-items:center;gap:var(--a2);flex:none}
+.regler input[type=range]{-webkit-appearance:none;appearance:none;width:160px;height:22px;background:none;cursor:pointer}
+.regler input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:var(--e-rund);background:linear-gradient(to right,var(--c) var(--p,50%),var(--cb) var(--p,50%))}
+.regler input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--c);box-shadow:var(--leuchten)}
+.regler input[type=range]:disabled{opacity:.35;cursor:default}
+.zahl{width:64px;text-align:right;background:var(--feld);border:var(--linie);border-radius:var(--e-m);padding:var(--a1) var(--a2);min-height:var(--knopf);font-variant-numeric:tabular-nums}
+.zahl::-webkit-inner-spin-button{display:none}
+.textfeld{width:200px;background:var(--feld);border:var(--linie);border-radius:var(--e-m);padding:var(--a1) var(--a2);min-height:var(--knopf)}
+.taste-knopf{min-width:160px;font-family:var(--mono);font-size:var(--s-m)}
+.taste-knopf.nimmt{color:var(--c);border-color:var(--c);animation:blinken 1s ease-in-out infinite}
+.mit-schalter{display:flex;align-items:center;gap:var(--a2);font-size:var(--s-s);color:var(--text-leise);white-space:nowrap}
 
 /* ---------- Kompakte Leiste ---------- */
 #leiste{display:none}
-body.leiste #holo,body.leiste #kopf,body.leiste #seite,body.leiste #mitte,body.leiste #unten{display:none}
-body.leiste #leiste{display:flex;position:fixed;inset:0;align-items:center;gap:12px;padding:10px 12px 10px 16px;
-  border:1px solid var(--ca);border-radius:12px;background:#01040a}
+body.leiste #holo,body.leiste #kopf,body.leiste #buehne,body.leiste #unten,body.leiste #band{display:none}
+body.leiste #leiste{display:flex;position:fixed;inset:0;align-items:center;gap:var(--a3);padding:var(--a2) var(--a2) var(--a2) var(--a4);
+  border:var(--linie);border-radius:var(--e-l);background:var(--grund)}
 #l-punkt{width:18px;height:18px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 14px var(--ca)}
 body[data-zustand=hoert] #l-punkt,body[data-zustand=folgefrage] #l-punkt{animation:pulsieren 1.2s ease-in-out infinite}
 body[data-zustand=erkennt] #l-punkt,body[data-zustand=denkt] #l-punkt,body[data-zustand=sucht] #l-punkt{animation:blinken .8s ease-in-out infinite}
 body[data-zustand=pausiert] #l-punkt,body[data-zustand=getrennt] #l-punkt{background:#555;box-shadow:none}
-body[data-zustand=kein_mikro] #l-punkt{background:#e0503c}
-@keyframes pulsieren{0%,100%{box-shadow:0 0 0 0 var(--ca)}50%{box-shadow:0 0 0 8px transparent}}
-#l-text{flex:1;overflow:hidden}
-#l-oben{display:flex;align-items:center;gap:8px;white-space:nowrap}
-#l-zustand{color:var(--c);font-weight:600}
-#l-pegel{display:inline-block;width:60px;height:4px;border-radius:2px;background:var(--cb);overflow:hidden}
+body[data-zustand=kein_mikro] #l-punkt{background:var(--rot)}
+#l-text{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+#l-oben{display:flex;align-items:center;gap:var(--a2);white-space:nowrap;overflow:hidden}
+#l-zustand{color:var(--c);font-weight:600;font-size:var(--s-m)}
+#l-pegel{display:none;width:60px;height:4px;border-radius:2px;background:var(--cb);overflow:hidden;flex:none}
+body[data-zustand=hoert] #l-pegel,body[data-zustand=folgefrage] #l-pegel{display:inline-block}
 #l-pegel i{display:block;height:100%;width:0;background:var(--c);transition:width .08s}
-#l-gehirn{font-size:calc(11px*var(--schrift));opacity:.6}
-#l-du{font-size:calc(12px*var(--schrift));color:#9fb3c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#l-satz{font-size:calc(14px*var(--schrift));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#l-satz .cut{opacity:.55;font-size:.85em}
+#l-gehirn{font-size:var(--s-xs);color:var(--text-leise);overflow:hidden;text-overflow:ellipsis}
+#l-du{font-size:var(--s-s);color:var(--text-leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#l-du:empty{display:none}
+#l-du.warn{color:var(--warn)}
+#l-satz{font-size:var(--s-n);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#l-satz:empty{display:none}
+/* zwei Zeilen: Zustand, darunter die Antwort (oder vorher die Frage, oder ein Hinweis zu Claude) */
+#l-text>div{line-height:1.35}
+#l-text:has(#l-satz:not(:empty)) #l-du:not(.warn){display:none}
+#l-text:has(#l-du.warn) #l-satz{display:none}
+#l-satz .marke{margin-left:var(--a1)}
 
-/* ---------- Rechtsklick Menue ---------- */
-#menue{position:fixed;z-index:20;display:flex;flex-direction:column;min-width:190px;padding:5px;border:1px solid var(--ca);border-radius:10px;background:#0b151c;box-shadow:0 8px 30px #000a}
-#menue[hidden]{display:none}
-#menue button{background:none;border:none;text-align:left;border-radius:6px;min-height:30px}
-#menue button:hover{background:var(--cb)}
-#menue hr{border:none;border-top:1px solid var(--cb);margin:4px 0}
+/* ---------- Seite ueber das ganze Fenster: Einstellungen, Log, Dev Schicht ---------- */
+#seite{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--grund)}
+body.seite-offen #kopf,body.seite-offen #buehne,body.seite-offen #unten,body.seite-offen #band,body.seite-offen #holo{visibility:hidden}
+.seite-kopf{display:flex;align-items:center;gap:var(--a3);height:var(--kopf);padding:0 var(--a1) 0 var(--a2);border-bottom:var(--linie-fein);flex:none}
+.seite-kopf h1{flex:1;font-size:var(--s-l);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seite-koerper{flex:1;display:flex;min-height:0}
+#kategorien{width:var(--seitenleiste);flex:none;display:flex;flex-direction:column;gap:2px;padding:var(--a3) var(--a2);background:var(--flaeche-2);
+  border-right:var(--linie-fein);overflow-y:auto}
+#kategorien button{text-align:left;padding:var(--a2) var(--a3);border:none;border-radius:var(--e-m);background:none;cursor:pointer;color:var(--text-leise);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:var(--knopf)}
+#kategorien button:hover{background:var(--cb);color:var(--text)}
+#kategorien button.an{background:var(--cb);color:var(--c)}
+#seite-inhalt{flex:1;overflow-y:auto;padding:var(--a4) var(--a5) var(--a5);min-width:0}
+.kategorie{display:none;max-width:860px}
+.kategorie.an{display:block}
+.kategorie[data-kat=editor].an,.kategorie[data-kat=log].an{display:flex;flex-direction:column;max-width:none;height:100%}
+.zeile{display:flex;align-items:center;justify-content:space-between;gap:var(--a2) var(--a4);padding:var(--a3) 0;border-bottom:var(--linie-fein);flex-wrap:wrap}
+.zeile .beschrift{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.zeile label{font-weight:500;overflow-wrap:anywhere}
+.zeile .hilfe{overflow-wrap:anywhere}
+.zeile .neustart{color:var(--warn)}
+.zeile .rueck.ok{color:var(--gut)}
+.zeile .rueck.nein{color:var(--fehler)}
+.zeile .steuer{display:flex;align-items:center;gap:var(--a2);flex:none;margin-left:auto}
+#vorschau{margin-top:var(--a4);display:flex;flex-direction:column;gap:var(--a3)}
+#vorschau-buehne{height:300px;border:var(--linie-fein);border-radius:var(--e-l);overflow:hidden;background:var(--grund)}
+#holo-klein{width:100%;height:100%;display:block}
+#vorschau-knoepfe{display:flex;flex-wrap:wrap;gap:var(--a2)}
+#vorschau-knoepfe .knopf.an{background:var(--c);color:var(--auf-akzent);border-color:var(--c)}
 
-/* ---------- Einstellungen: Schublade rechts, die Mitte (Hologramm) bleibt sichtbar ---------- */
-#einst{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);z-index:10;display:flex;flex-direction:column;
-  background:rgba(5,10,16,.96);border-left:1px solid var(--ca);box-shadow:-10px 0 40px #000a}
-#einst[hidden]{display:none}
-body.editor-breit #einst{width:min(980px,100%)}
-body.einst-schmal #einst{width:min(330px,100%)}
-#einst-kopf{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--cb);flex-wrap:wrap}
-#einst-kopf nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
-#einst-kopf nav button{min-height:28px;padding:3px 9px}
-#einst-inhalt{flex:1;overflow-y:auto;padding:14px 16px}
-.seite{display:none}
-.seite.an{display:block}
-.zeile{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(150,205,255,.06)}
-.zeile label{font-weight:500}
-.zeile .klein{grid-column:1 / -1}
-.zeile .neustart{color:#ffb070;opacity:1}
-.zeile input[type=number],.zeile input[type=text],.zeile select{width:150px;background:rgba(255,255,255,.04);border:1px solid var(--ca);border-radius:8px;padding:5px 8px}
-.zeile input[type=range]{width:150px}
-.zeile select option{background:#0b151c}
-.zeile .ok{color:#7fe0a0}
-.zeile .nein{color:#ffb0a0}
-#vorschau-knoepfe{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
-#editor{display:flex;gap:12px;height:calc(100vh - 110px)}
-#editor-liste{list-style:none;width:220px;overflow-y:auto;font-size:calc(13px*var(--schrift));border-right:1px solid var(--cb);padding-right:8px}
-#editor-liste li{padding:3px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editor{display:flex;gap:var(--a3);flex:1;min-height:320px}
+.liste{list-style:none}
+#editor-liste{width:220px;flex:none;overflow-y:auto;font-size:var(--s-m);border-right:var(--linie-fein);padding-right:var(--a2)}
+#editor-liste li{padding:var(--a1) var(--a2);border-radius:var(--e-s);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #editor-liste li:hover{background:var(--cb)}
 #editor-liste li.an{background:var(--ca)}
-#editor-liste li.gruppe{opacity:.45;cursor:default;font-size:calc(11px*var(--schrift));text-transform:uppercase;margin-top:8px}
+#editor-liste li.gruppe{color:var(--text-leise);cursor:default;font-size:var(--s-xs);text-transform:uppercase;letter-spacing:.06em;margin-top:var(--a2)}
 #editor-liste li.gruppe:hover{background:none}
-#editor-rechts{flex:1;display:flex;flex-direction:column;gap:8px}
-#editor-text{flex:1;resize:none;background:rgba(255,255,255,.03);border:1px solid var(--ca);border-radius:8px;padding:10px;
-  font:calc(13px*var(--schrift))/1.5 Consolas,monospace;color:#e6f2f8}
-#editor-knoepfe{display:flex;gap:10px;align-items:center}
+#editor-rechts{flex:1;display:flex;flex-direction:column;gap:var(--a2);min-width:0}
+#editor-kopf{display:flex;gap:var(--a3);align-items:baseline;flex-wrap:wrap}
+#editor-name{overflow-wrap:anywhere}
+#editor-text{flex:1;resize:none;background:var(--feld);border:var(--linie);border-radius:var(--e-m);padding:var(--a3);
+  font:var(--s-m)/1.5 var(--mono);color:var(--text-hell)}
+#editor-knoepfe{display:flex;gap:var(--a3);align-items:center;flex-wrap:wrap}
+#editor-knoepfe .hilfe{flex:1 1 240px}
 
-#meldung{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);background:#0b151c;border:1px solid var(--ca);padding:10px 16px;
-  border-radius:10px;z-index:30;transition:transform .35s;font-size:13px;max-width:90vw}
+#log-kopf{display:flex;justify-content:space-between;align-items:center;gap:var(--a3);flex-wrap:wrap;padding-bottom:var(--a3);border-bottom:var(--linie-fein)}
+#log-mikro{overflow-wrap:anywhere}
+#log-liste{list-style:none;flex:1;overflow-y:auto;font-size:var(--s-m);padding-top:var(--a2);min-height:200px}
+#log-liste li{display:grid;grid-template-columns:auto 1fr;gap:var(--a3);padding:2px 0}
+#log-liste li time{color:var(--text-leise);font-variant-numeric:tabular-nums;white-space:nowrap}
+#log-liste li span{overflow-wrap:anywhere}
+#log-liste li.wichtig span{color:var(--warn)}
+
+/* ---------- Fenster fuer vorher und nachher ---------- */
+#dialog-grund{position:fixed;inset:0;z-index:30;background:rgba(1,4,10,.8);display:flex;align-items:center;justify-content:center;padding:var(--a5)}
+#dialog{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;border:var(--linie);border-radius:var(--e-l);background:var(--flaeche);box-shadow:var(--schatten)}
+#dialog header,#dialog footer{display:flex;align-items:center;justify-content:space-between;gap:var(--a3);padding:var(--a2) var(--a2) var(--a2) var(--a4)}
+#dialog header{border-bottom:var(--linie-fein)}
+#dialog header b{overflow-wrap:anywhere}
+#dialog footer{border-top:var(--linie-fein);padding-right:var(--a3)}
+#dialog-inhalt{overflow-y:auto;padding:var(--a3) var(--a4);font:var(--s-m)/1.55 var(--mono)}
+#dialog-inhalt h3{font:600 var(--s-m) var(--sans);margin:var(--a3) 0 var(--a1);color:var(--c)}
+#dialog-inhalt h3:first-child{margin-top:0}
+.diff div{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 var(--a2);border-radius:var(--e-s)}
+.diff .gleich{color:var(--text-leise)}
+.diff .neu{background:var(--neu-grund);color:var(--gut)}
+.diff .neu::before{content:"+ "}
+.diff .weg{background:var(--weg-grund);color:var(--fehler);text-decoration:line-through}
+.diff .weg::before{content:"− "}
+.diff .gleich::before{content:"  "}
+
+/* ---------- Rechtsklick Menue, Tooltip, Meldung ---------- */
+#menue{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:190px;padding:var(--a1);border:var(--linie);border-radius:var(--e-l);background:var(--flaeche);box-shadow:var(--schatten)}
+#menue button{background:none;border:none;text-align:left;border-radius:var(--e-s);min-height:var(--knopf);padding:0 var(--a3);cursor:pointer;white-space:nowrap}
+#menue button:hover{background:var(--cb)}
+#menue hr{border:none;border-top:var(--linie-fein);margin:var(--a1) 0}
+#tipp{position:fixed;z-index:60;max-width:320px;padding:var(--a1) var(--a2);border:var(--linie);border-radius:var(--e-s);background:var(--flaeche);
+  box-shadow:var(--schatten);font-size:var(--s-s);pointer-events:none;overflow-wrap:anywhere}
+#meldung{position:fixed;left:50%;top:var(--a4);transform:translate(-50%,-90px);background:var(--flaeche);border:var(--linie);padding:var(--a2) var(--a4);
+  border-radius:var(--e-l);z-index:55;transition:transform .35s;font-size:var(--s-m);max-width:90vw;overflow-wrap:anywhere}
 #meldung.an{transform:translate(-50%,0)}
 
-@media(max-width:900px){:root{--seite:210px}}
+/* Hologramm aus (Einstellung): die Form faellt weg, das Gespraech rueckt hoch */
+body.ohne-holo #holo{display:none}
+body.ohne-holo #holo-platz{height:var(--a5)}
+
+/* Kleine Fenster: weniger Rand, schmalere Seitenleiste */
+@media(max-width:760px){:root{--seitenleiste:160px}#seite-inhalt{padding:var(--a3)}#editor-liste{width:150px}}
+@media(max-height:560px){#holo-platz{height:42vh}}
