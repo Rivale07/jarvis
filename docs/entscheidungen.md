@@ -2,6 +2,23 @@
 
 Kurz festhalten, was gewählt wurde und warum. Neueste oben.
 
+## 2026-12-10 Zwölfte Runde (9b): Ablauftest, Vollbild, Design
+
+| Thema | Entscheidung | Warum |
+|---|---|---|
+| **Testregel** | Drei Stufen im Ablauftest (`--stufe a/b/c`). **A Mechanik** mit dem Testgehirn (`backend/brain/test.py`, `config.BRAIN_BACKEND = "test"`, kein Aufruf an Claude): nach jeder Änderung die betroffenen Fälle, am Rundenende komplett. **B Grundfälle echt**, je einmal (normale Frage, Abgabe, Wetter, Merken): am Rundenende. **C Modellverhalten** mit dem echten Claude, nur wenn Systemprompt, Persona, Gehirn-Wahl oder Gedächtnis-Schreiber geändert wurden, und nur die betroffene Gruppe (`--gruppe`). Wiederholungen (`--mal 5`) nur in C | Olivers Vorgabe. Vorher dauerte der ganze Lauf 22 Minuten und kostete 109 Aufrufe vom Abo, auch wenn nur Mechanik geändert war |
+| Testgehirn | Spielt Claude nach: feste Antworten nach Mustern, Werkzeug-Ereignisse, [ABGABE], [RUHE], [MERKEN], die Fehler Limit und Anmeldung und den Gedächtnis-Schreiber. Denkzeit wie das echte, aufgewärmte Claude (0,5 bis 1 s) | Mit kürzerer oder längerer Denkzeit fällt z. B. ein "Sei still" in einen anderen Moment der Antwort, der Fall prüft dann etwas anderes |
+| Mechanik kürzer | In Stufe A ist das Folgefragen Fenster 4 statt 8 s | Spart pro Antwort 4 s Warten, das Verhalten bleibt gleich |
+| Testläufe | Ergebnisse in `docs/testlaeufe.md`, die alte Testliste in `docs/testliste_alt.md`. `docs/testliste.md` enthält oben die Tabelle Fall, Stufe, Dauer, Aufrufe und sonst nur, was Oliver mit Augen und Gefühl prüft | Olivers Vorgabe |
+| Spiel-Erkennung | Zählt nur fremde Programme: Last pro Prozess über die Windows Leistungsindikatoren (PDH, `\GPU Engine(*)\Utilization Percentage`), alle Prozesse im eigenen Baum (Jarvis, App, WebView2, Whisper, Stimme) zählen nicht, `dwm.exe` auch nicht. Ein Programm ab 30 % zwei Messungen in Folge. Jeder Wechsel mit Programm und Grund ins Protokoll | Vorher zählte die gesamte Last der Grafikkarte, also auch das eigene Hologramm und Whisper: 77 Wechsel an einem Tag. `nvidia-smi` liefert pro Prozess unter Windows nichts |
+| Bildrate | Eine Bildrate für alles, auch in Ruhe. Wahl "wie der Bildschirm" (0). Feste Zielzeiten statt "seit dem letzten Bild" | Weniger Bilder in Ruhe ruckelten. Bei 180 Hz kamen mit der alten Rechnung statt 60 nur 50 Bilder |
+| Schonen | Gezeichnet wird nicht, wenn versteckt, minimiert, ganz verdeckt, in der Leiste, bei offener Einstellungsseite oder bei einem Spiel | Olivers Vorgabe |
+| Fensterrahmen | Das rahmenlose Fenster bekommt Rand, Snap und Maximieren über eine eigene Fensterprozedur in C# (`backend/fensterrahmen.py`, .NET übersetzt sie beim Start im Speicher). Maximiert genau die Arbeitsfläche | Eine Fensterprozedur in Python hängte: jede Nachricht brauchte Python. pywebview kann Rand und Snap rahmenlos nicht |
+| Fäden | Nie `fenster.on_top` oder `evaluate_js` aus einem Fensterereignis oder Nebenfaden direkt: im Faden des Fensters (`_im_faden`) bzw. ohne zu warten | Beides hielt Python fest und wartete auf das Fenster, das auf Python wartete: die App hing beim Start |
+| Einstellungen | Ganze Seite mit Seitenleiste statt Fenster über der Ansicht | Olivers Vorgabe. Platz für die Dev Schicht später |
+| Gedächtnis Fassungen | Vorherige Fassungen in `privat/fassungen/`, 20 pro Datei, Liste der letzten 50 Änderungen. Rückgängig nur für die letzte Änderung, nur wenn die Datei seither nicht geändert wurde, nicht während der Schreiber läuft | Olivers Vorgabe. 20 reichen für ein paar Wochen, die Dateien sind klein |
+| Limit und Anmeldung | Erkannt aus der Fehlermeldung von Claude Code. Fester Satz einmal lokal gesprochen, danach nur Anzeige. Ablaufdatum aus `claude auth status --json` (nur `loginExpiresAt`), Warnung 3 Tage vorher | Ein Satz von Claude geht nicht, wenn Claude nicht antwortet |
+
 ## 2026-12-09 Elfte Runde (9a): die App
 
 | Thema | Entscheidung | Warum |

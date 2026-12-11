@@ -5,17 +5,23 @@ Jarvis laeuft dabei im Testmodus:
   - die Testsaetze spricht eine zweite Piper Stimme (Kerstin), damit sie anders klingt als Jarvis
   - Jarvis selbst ist stumm, "spricht" aber genau so lange wie sonst
   - eigener Port, keine Taste fuer ueberall, damit ein laufender Jarvis nicht stoert
-Claude wird wirklich gefragt (Haiku, kurze Fragen).
+
+9b: drei Stufen. A prueft die Mechanik mit dem Testgehirn (backend/brain/test.py, kein Claude, kein Limit),
+B die Grundfaelle mit dem echten Claude, C das Verhalten des Modells (nur betroffene Gruppen).
 
 Start aus dem Projektordner:
-  .\\.venv\\Scripts\\python.exe -m scripts.ablauf_test            alle Faelle
-  .\\.venv\\Scripts\\python.exe -m scripts.ablauf_test folgefrage stoppwort   nur diese
+  .\\.venv\\Scripts\\python.exe -m scripts.ablauf_test --stufe a
+  .\\.venv\\Scripts\\python.exe -m scripts.ablauf_test --stufe b
+  .\\.venv\\Scripts\\python.exe -m scripts.ablauf_test --stufe c --gruppe gedaechtnis
+  .\\.venv\\Scripts\\python.exe -m scripts.ablauf_test folgefrage stoppwort     nur diese, mit dem Testgehirn
 
-Das Ergebnis wird an docs/testliste.md angehaengt.
+Das Ergebnis wird an docs/testlaeufe.md angehaengt, Dauer und Aufrufe pro Fall nach data/ablauf_messung/.
 """
 
 import asyncio
 import json
+import os
+import subprocess
 import sys
 import time
 import wave
@@ -28,7 +34,7 @@ from websockets.asyncio.client import connect
 from backend import audio, config
 
 ORDNER = Path("data/audio/testsaetze")
-TESTLISTE = Path("docs/testliste.md")
+TESTLAEUFE = Path("docs/testlaeufe.md")     # 9b: die Ergebnisse (vorher in testliste.md)
 PORT = 8799
 
 # "Dscharwis" statt "Jarvis": die deutsche Teststimme spricht das J sonst wie in "ja",
@@ -625,7 +631,8 @@ async def fall_stumm_aufnahme(f: Fenster):
 async def fall_einstellungen(f: Fenster):
     """Einstellungen werden gespeichert und nach einem Neustart (Datei neu gelesen) wieder geladen."""
     from backend import einstellungen
-    neu = {"folgefrage_s": 5, "stimme_tempo": 1.1, "modell_getippt": "sonnet", "hologramm_sucht": "b"}
+    neu = {"folgefrage_s": 5, "stimme_tempo": 1.1, "modell_getippt": "sonnet", "schriftgroesse": 120}
+    vorher = {k: einstellungen.wert(k) for k in neu}
     for k, v in neu.items():
         await _schicken({"typ": "einstellung", "schluessel": k, "wert": v})
     await asyncio.sleep(0.5)
@@ -633,9 +640,9 @@ async def fall_einstellungen(f: Fenster):
     einstellungen.laden()                     # wie nach einem Neustart: aus der Datei
     geladen = {k: einstellungen.wert(k) for k in neu}
     falsch_abgelehnt = einstellungen.setzen("protokoll_tage", 30)[0]
-    for k in neu:                             # zurueck auf Standard
-        einstellungen.setzen(k, config.EINSTELLUNGEN_STANDARD[k])
-    ok = geladen == neu and sofort == 5 and not falsch_abgelehnt and config.FOLGEFRAGE_S == config.EINSTELLUNGEN_STANDARD["folgefrage_s"]
+    for k in neu:                             # zurueck wie vorher (9b: in Stufe A ist das Folgefragen Fenster kuerzer)
+        einstellungen.setzen(k, vorher[k])
+    ok = geladen == neu and sofort == 5 and not falsch_abgelehnt and config.FOLGEFRAGE_S == vorher["folgefrage_s"]
     return ok, f"nach Neustart {geladen}, Folgefrage sofort {sofort} s, 30 Protokoll Tage abgelehnt: {not falsch_abgelehnt}"
 
 
@@ -678,6 +685,207 @@ async def speichern_aussen():
             d = json.loads(await asyncio.wait_for(ws.recv(), 10))
             if d["typ"] == "editor_gespeichert":
                 return d
+
+
+# ---------------------------------------------------------------- 9b: neue Faelle der Stufe A
+
+async def fall_spiel_erkennung(f: Fenster):
+    """Spiel Erkennung: eigene Last (Kind von Jarvis, wie Whisper, Stimme, App) zaehlt nie, ein fremdes Programm
+    mit viel Grafikkarte schon, und es kommt mit Programmname und Grund. Erst gerechnet, dann echt gemessen."""
+    from backend import grafikkarte
+    ich = os.getpid()
+    liste = {ich: (0, "python.exe"), 9001: (ich, "msedgewebview2.exe"), 9002: (4, "spiel.exe"), 9003: (4, "dwm.exe")}
+    eigene = grafikkarte.eigene_pids(liste, ich)
+    w, wechsel = grafikkarte.SpielWaechter(), []
+    for last in ({ich: 95.0, 9001: 60.0, 9003: 40.0},) * 4:            # nur eigene Last und Windows selbst
+        wechsel.append(w.schritt(grafikkarte.auswerten(last, liste, eigene)))
+    gerechnet_eigen = all(x is None for x in wechsel)
+    for last in ({9002: 85.0},) * 2 + ({9002: 2.0},) * 2:              # fremdes Spiel, dann vorbei
+        wechsel.append(w.schritt(grafikkarte.auswerten(last, liste, eigene)))
+    arten = [x[0] for x in wechsel if x]
+    gerechnet = gerechnet_eigen and arten == ["erkannt", "vorbei"] and "spiel.exe" in wechsel[5][1]
+    if grafikkarte.fremde_last() is None:
+        return False, "Leistungsindikatoren der Grafikkarte gehen nicht"
+
+    verlauf: list[str] = []          # eigen/staerkstes fremdes:Last pro Messung, fuer die Fehlersuche
+
+    async def messen(sekunden: float) -> tuple[list, float]:
+        waechter, gefunden, eigen_max = grafikkarte.SpielWaechter(), [], 0.0
+        ende = time.perf_counter() + sekunden
+        while time.perf_counter() < ende:
+            e = await asyncio.to_thread(grafikkarte.fremde_last)
+            verlauf.append(f"{e['eigen']:.0f}/{e['programm']}:{e['programm_last']:.0f}")
+            eigen_max = max(eigen_max, e["eigen"])
+            x = waechter.schritt(e)
+            if x:
+                gefunden.append(x)
+                if x[0] == "vorbei":
+                    break
+            await asyncio.sleep(1)
+        return gefunden, eigen_max
+    py = sys.executable
+    kind = subprocess.Popen([py, "-m", "scripts.gpu_last", "9"], creationflags=subprocess.CREATE_NO_WINDOW)
+    eigen_wechsel, eigen_max = await messen(12)
+    kind.wait(10)
+    # "start" loest den Prozess von Jarvis: er gehoert nicht mehr zum eigenen Baum, wie ein Spiel
+    subprocess.Popen(f'cmd /c start "" /b "{py}" -m scripts.gpu_last 9', creationflags=subprocess.CREATE_NO_WINDOW)
+    fremd_wechsel, _ = await messen(40)      # Laden des Modells dauert im vollen Lauf laenger (Speicher voller)
+    ok = (gerechnet and not eigen_wechsel and eigen_max >= config.GPU_BESCHAEFTIGT_AB
+          and [x[0] for x in fremd_wechsel] == ["erkannt", "vorbei"])
+    return ok, (f"gerechnet {'ok' if gerechnet else 'FALSCH ' + str(wechsel)}; eigene Last bis {eigen_max} %: "
+                f"{eigen_wechsel or 'kein Wechsel'}; fremd: {[f'{a}: {_kurz(g, 140)}' for a, g in fremd_wechsel]}"
+                + ("" if ok else f"; Messungen {verlauf}"))
+
+
+async def fall_limit_anmeldung(f: Fenster):
+    """Limit und abgelaufene Anmeldung: der feste Satz einmal (lokal), Anzeige mit Zeit bzw. Anleitung,
+    beim zweiten Mal nur Text, nach einer guten Antwort weg. Alles im Protokoll."""
+    from backend import claude_status
+    from backend.brain import test as testgehirn
+    t0 = time.perf_counter()
+    ergebnis, ok = [], True
+
+    async def frage(art: str | None):
+        if art:
+            testgehirn.drehbuch([("fehler", art)])
+        m = f.marke()
+        await _schicken({"typ": "text", "text": "Wie spät ist es?", "leise": False, "modell": "haiku"})
+        await _bis_wartet(f, m, config.FOLGEFRAGE_S + 20)
+        saetze = [s["text"] for s in f.ab(m, "satz")]
+        status = [d for d in f.ab(m, "claude_status")]
+        return saetze, (status[-1] if status else None)
+    for art, satz, zeige in (("limit", "Ab 17 Uhr geht es wieder", "17 Uhr"),
+                             ("anmeldung", "Anmeldung bei Claude ist abgelaufen", "claude auth login")):
+        s1, st1 = await frage(art)
+        s2, st2 = await frage(art)
+        s3, st3 = await frage(None)
+        gut = (any(satz in s for s in s1) and st1 is not None and st1["art"] == art
+               and zeige in (st1["text"] + st1["anleitung"]) and not any(satz in s for s in s2)
+               and st3 is not None and st3["art"] is None and claude_status.jetzt is None)
+        ok = ok and gut
+        ergebnis.append(f"{art}: Satz {s1[:1]}, Anzeige {st1['text'] if st1 else None!r}, "
+                        f"zweites Mal gesprochen {s2[:1]}, danach Anzeige weg: {bool(st3 and st3['art'] is None)}")
+    zeilen = [z for z in protokoll_seit(t0, "Code") if "Claude" in z]
+    prot = (any("Fünf-Stunden-Limit" in z for z in zeilen) and any("Anmeldung bei Claude abgelaufen" in z for z in zeilen)
+            and any("Claude geht wieder" in z for z in zeilen))
+    return ok and prot, "; ".join(ergebnis) + f"; Protokoll {'ok' if prot else 'FEHLT: ' + str(zeilen)}"
+
+
+async def fall_ablauf_warnung(f: Fenster):
+    """Ablaufdatum der Anmeldung: 3 Tage vorher warnt die App (Band), vorher nicht. Ins Protokoll."""
+    from datetime import datetime, timedelta, timezone
+    from backend import claude_status
+    t0 = time.perf_counter()
+    jetzt = datetime.now(timezone.utc)
+    m = f.marke()
+    weit = claude_status.ablauf_pruefen(jetzt + timedelta(days=10), jetzt)
+    bald = claude_status.ablauf_pruefen(jetzt + timedelta(days=2), jetzt)
+    nachricht = await f.warten(m, lambda d: d["typ"] == "claude_status" and d.get("bald"), 3)
+    claude_status.ablauf_pruefen(jetzt + timedelta(days=30), jetzt)   # wieder ohne Warnung
+    prot = [z for z in protokoll_seit(t0, "Code") if "Anmeldung" in z]
+    ok = weit is None and bald is not None and nachricht is not None and "claude auth login" in bald["text"] and prot
+    return ok, f"10 Tage: {weit}, 2 Tage: {bald and bald['text']!r}, App bekam es: {nachricht is not None}, Protokoll {prot}"
+
+
+async def fall_gemerkt(f: Fenster):
+    """'Gemerkt: <Datei>' kommt erst, wenn die Datei geschrieben ist, mit vorher und nachher, an der Antwort."""
+    from backend import gedaechtnis
+    datei = Path(config.GEDAECHTNIS_ORDNER) / "ich.md"
+    m = f.marke()
+    await _schicken({"typ": "text", "text": "Merk dir, dass mein Lieblingsessen Lasagne ist.", "leise": True,
+                     "modell": "haiku"})
+    d = await f.warten(m, lambda d: d["typ"] == "gemerkt", 30)
+    inhalt_dann = datei.read_text(encoding="utf-8") if datei.exists() else ""
+    await asyncio.to_thread(gedaechtnis.warten, 60)
+    start = next(iter(f.ab(m, "antwort_start")), {})
+    if not d:
+        return False, f"keine Nachricht 'gemerkt'. Antwort {f.antworten(m)}"
+    ich = next((x for x in d.get("dateien", []) if x["pfad"].endswith("ich.md")), None)
+    ok = (ich is not None and "Lasagne" in inhalt_dann and "Lasagne" in (ich["nachher"] or "")
+          and "Lasagne" not in (ich["vorher"] or "")
+          and d.get("nr") == start.get("nr") and d["_zeit"] > start.get("_zeit", 0) and d.get("wer") == "Schreiber")
+    return ok, (f"gemerkt {[x['pfad'] for x in d.get('dateien', [])]}, Datei hatte es schon: {'Lasagne' in inhalt_dann}, "
+                f"gehoert zur Antwort Nr. {d.get('nr')} (Antwort {start.get('nr')}), wer {d.get('wer')}")
+
+
+async def _rueckgaengig(aenderung_id: str) -> dict:
+    async with connect(f"ws://127.0.0.1:{PORT}") as ws:
+        await ws.send(json.dumps({"typ": "rueckgaengig", "id": aenderung_id}))
+        while True:
+            d = json.loads(await asyncio.wait_for(ws.recv(), 15))
+            if d["typ"] == "rueckgaengig_ok":
+                return d
+
+
+async def fall_rueckgaengig(f: Fenster):
+    """Rueckgaengig stellt die letzte Aenderung her (auch vom Editor). Verweigert, wenn es nicht die letzte ist,
+    wenn die Datei seither geaendert wurde, oder solange der Schreiber laeuft."""
+    from backend import fassungen, gedaechtnis
+    datei = Path(config.GEDAECHTNIS_ORDNER) / "ich.md"
+    if not datei.exists():          # der Editor aendert nur Dateien, die es gibt
+        datei.parent.mkdir(parents=True, exist_ok=True)
+        datei.write_text("# Ich\n\n- Teststart\n", encoding="utf-8")
+    t0 = time.perf_counter()
+    m = f.marke()
+    await _schicken({"typ": "text", "text": "Merk dir, dass ich gern wandere.", "leise": True, "modell": "haiku"})
+    d1 = await f.warten(m, lambda d: d["typ"] == "gemerkt", 30)
+    await asyncio.to_thread(gedaechtnis.warten, 60)
+    if not d1:
+        return False, "keine Aenderung vom Schreiber"
+    vorher_zeile = "wandere" in datei.read_text(encoding="utf-8")
+    # 1. Gesperrt, solange der Schreiber laeuft
+    gedaechtnis._dateien_lock.acquire()
+    try:
+        gesperrt = await _rueckgaengig(d1["id"])
+    finally:
+        gedaechtnis._dateien_lock.release()
+    # 2. Seither von Hand geaendert (ausserhalb, nicht festgehalten): verweigert
+    text = datei.read_text(encoding="utf-8")
+    datei.write_text(text + "- Von Hand dazu\n", encoding="utf-8")
+    geaendert = await _rueckgaengig(d1["id"])
+    datei.write_text(text, encoding="utf-8")
+    # 3. Jetzt geht es: die Zeile ist wieder weg
+    m2 = f.marke()
+    gut = await _rueckgaengig(d1["id"])
+    weg = not datei.exists() or "wandere" not in datei.read_text(encoding="utf-8")   # war die Datei neu, ist sie weg
+    gemacht = await f.warten(m2, lambda d: d["typ"] == "rueckgaengig_gemacht", 3)
+    # 4. Editor speichern, dann ist die Schreiber Aenderung nicht mehr die letzte
+    await _schicken({"typ": "editor_speichern", "pfad": "gedaechtnis/ich.md", "text": "# Ich\n\n- Editor Zeile\n"})
+    await asyncio.sleep(0.5)
+    await asyncio.to_thread(gedaechtnis.warten, 60)
+    editor_id = fassungen.letzte_id()
+    nicht_letzte = await _rueckgaengig(d1["id"])
+    editor_rueck = await _rueckgaengig(editor_id)
+    nach_editor = datei.read_text(encoding="utf-8") if datei.exists() else ""
+    prot = [z for z in protokoll_seit(t0) if "Rückgängig" in z]
+    ok = (vorher_zeile and not gesperrt["ok"] and not geaendert["ok"] and gut["ok"] and weg and gemacht is not None
+          and not nicht_letzte["ok"] and editor_rueck["ok"] and "Editor Zeile" not in nach_editor and len(prot) >= 4)
+    return ok, (f"gesperrt: {gesperrt['meldung']!r}; seither geaendert: {geaendert['meldung']!r}; "
+                f"zurueck: {gut['meldung']!r}, Zeile weg {weg}; nicht die letzte: {nicht_letzte['meldung']!r}; "
+                f"Editor zurueck: {editor_rueck['meldung']!r}; Protokoll {len(prot)} Zeilen")
+
+
+async def fall_quellen(f: Fenster):
+    """Nach der Websuche kommen die geoeffneten Seiten als Quellen (Adresse und Titel), die Suche ins Protokoll."""
+    t0 = time.perf_counter()
+    m = await _getippt(f, "Such im Netz, was es Neues bei Python gibt.", leise=True, modell="haiku")
+    await _bis_wartet(f, m, 20)
+    quellen = f.ab(m, "quelle")
+    suche = [z for z in protokoll_seit(t0) if "Suche" in z or "Seite" in z]
+    ok = len(quellen) >= 2 and all(q["url"].startswith("https://") and q["titel"] for q in quellen) and suche
+    return ok, f"Quellen {[(q['titel'], q['url']) for q in quellen]}, Protokoll {suche}"
+
+
+async def fall_ansichten(f: Fenster):
+    """Die App selbst: jede Ansicht und Kategorie bei mehreren Groessen ohne Ueberlauf, Abschneiden, Ueberdecken;
+    grosse Ansicht maximiert mit Raendern und Andocken; X versteckt nur; Bildrate in Ruhe gleich wie in
+    Bewegung; Seite offen zeichnet nicht. Laeuft in eigener App (scripts/ansicht_test.py --kurz)."""
+    aus = await asyncio.to_thread(subprocess.run, [sys.executable, "-W", "ignore", "-m", "scripts.ansicht_test", "--kurz"],
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=400)
+    zeilen = [z for z in (aus.stdout + aus.stderr).splitlines() if z.strip()]
+    probleme = [z for z in zeilen if z.startswith("FEHLER")]
+    bildrate = next((z for z in zeilen if z.startswith("Bildrate")), "Bildrate ?")
+    return aus.returncode == 0 and not probleme, f"{bildrate}; Probleme {len(probleme)}: {probleme[:8]}"
 
 
 async def _sonnet_spricht(f: Fenster, m: int) -> dict | None:
@@ -1275,6 +1483,15 @@ async def fall_rueckfrage(f: Fenster):
 async def fall_vergessen(f: Fenster):
     """'Vergiss ...' entfernt es ganz, auch aus der Uebersicht."""
     from backend import gedaechtnis
+    # 9b: eigenstaendig (vorher brauchte er den Fall "merken" davor, der ist jetzt in Stufe B)
+    gd, _ = gedaechtnis.ordner()
+    if not any("lasagne" in t.lower() for t in _alle_texte().values()):
+        gd.mkdir(parents=True, exist_ok=True)
+        (gd / "ich.md").write_text(f"# Ich\n\n- Lieblingsessen: Lasagne (Stand: {time.strftime('%Y-%m-%d')})\n",
+                                   encoding="utf-8")
+        uebersicht = gd / gedaechtnis.UEBERSICHT
+        alt = uebersicht.read_text(encoding="utf-8") if uebersicht.exists() else "# Übersicht\n"
+        uebersicht.write_text(alt.rstrip() + "\n- [[ich]] (ich.md): über Oliver, Lieblingsessen\n", encoding="utf-8")
     config.GEDAECHTNIS_SCHREIBEN = True
     try:
         d, antwort, _ = await tippen(f, "Vergiss mein Lieblingsessen.")
@@ -1471,15 +1688,44 @@ FAELLE = {
     "stumm_aufnahme": ("App: Mikro stumm hört wirklich nichts, auch mitten in der Aufnahme", fall_stumm_aufnahme, None),
     "einstellungen": ("App: Einstellungen gespeichert und nach Neustart geladen", fall_einstellungen, None),
     "editor_sperre": ("App: Editor speichert nicht, solange der Schreiber läuft", fall_editor_sperre, None),
+    "spiel_erkennung": ("Spiel-Erkennung: eigene Last zählt nicht, fremdes Programm schon", fall_spiel_erkennung, None),
+    "limit_anmeldung": ("Limit und Anmeldung: Satz einmal, Anzeige, danach weg", fall_limit_anmeldung, None),
+    "ablauf_warnung": ("Anmeldung läuft bald ab: App warnt vorher", fall_ablauf_warnung, None),
+    "gemerkt": ("App: 'Gemerkt' erst nach dem Speichern, mit vorher und nachher", fall_gemerkt, None),
+    "rueckgaengig": ("App: Rückgängig stellt her, verweigert wenn nicht möglich", fall_rueckgaengig, None),
+    "quellen": ("App: Quellen nach der Websuche", fall_quellen, None),
+    "ansichten": ("App: alle Ansichten ohne Überlauf, Fenster, X versteckt, Bildrate", fall_ansichten, None),
 }
 
-# Teure Faelle (Testregel ab 2026-12-03): laufen nur, wenn ihr Teil geaendert wurde, auch im Schlusslauf.
-# Einschalten mit --teuer news,gedaechtnis. Einzeln mit Namen aufgerufen laufen sie immer.
-TEUER = {"suche_news": "news", "merken": "gedaechtnis", "vergessen": "gedaechtnis",
-         "suche_nicht_merken": "gedaechtnis", "streichen": "gedaechtnis", "notieren": "gedaechtnis",
-         "nebenbei": "gedaechtnis", "rueckfrage": "gedaechtnis", "merken_antwort": "gedaechtnis",
-         "merken_anweisung": "gedaechtnis", "merken_ehrlich": "gedaechtnis",
-         "opus": "opus"}     # 9a: Opus nur einmal, wegen dem Limit
+# 9b: drei Stufen (Testregel in docs/entscheidungen.md und CLAUDE.md)
+# A Mechanik: was Jarvis selbst macht, mit dem Testgehirn (backend/brain/test.py), ohne Claude. Nach jeder
+#   Aenderung (die betroffenen Faelle) und am Ende jeder Runde komplett.
+STUFE_A = [
+    "normale_frage", "hey_jarvis", "unterbrechen_wakeword", "unterbrechen_reden", "geraeusch", "stoppwort",
+    "stoppwort_kurz", "ruhe", "fortsetzung", "folgefrage", "pause", "sonnet_unterbrechen", "sonnet_stopp", "weiter",
+    "denkpause", "name_am_ende", "name_kurz", "tempo", "mikro_wechsel", "mikro_zurueck", "wetter", "abgabe",
+    "kein_schreiber", "rueckfrage", "geraeusch_folgefrage",
+    "woerter", "unterbrochen_anzeige", "leise", "modellwahl", "stumm_aufnahme", "einstellungen", "editor_sperre",
+    "spiel_erkennung", "limit_anmeldung", "ablauf_warnung", "gemerkt", "rueckgaengig", "quellen", "ansichten",
+]
+# B Grundfaelle echt: wenige Faelle mit dem echten Claude, je einmal. Am Ende jeder Runde.
+STUFE_B = ["normale_frage", "abgabe", "wetter", "merken"]
+# C Modellverhalten, mit Gruppe: nur wenn Systemprompt, Persona, Gehirn Wahl oder Gedaechtnis-Schreiber
+#   geaendert wurden, und nur die betroffene Gruppe (--gruppe). Wiederholungen (--mal 5) gibt es nur hier.
+#   wahl: Haiku, Sonnet und Abgabe. verhalten: Regeln im Systemprompt. suche: Websuche. gedaechtnis: Schreiber
+#   und Lesen. opus: einmal Opus. Persona geaendert: alle Gruppen ausser opus.
+STUFE_C = {
+    "sonnet_unterbrechen": "wahl", "weiter": "wahl", "unklar": "wahl",
+    "ruhe": "verhalten", "lesen_aussen": "verhalten",
+    "suche_wissen": "suche", "suche_fakt": "suche", "ansage": "suche", "suche_news": "suche",
+    "kein_schreiber": "gedaechtnis", "merken_antwort": "gedaechtnis", "merken_anweisung": "gedaechtnis",
+    "merken_ehrlich": "gedaechtnis", "nebenbei": "gedaechtnis", "vergessen": "gedaechtnis",
+    "streichen": "gedaechtnis", "notieren": "gedaechtnis", "rueckfrage": "gedaechtnis",
+    "suche_nicht_merken": "gedaechtnis", "gedaechtnis_tempo": "gedaechtnis",
+    "opus": "opus",
+}
+# Mit dem Testgehirn sagt das Ergebnis nichts (das Testgehirn antwortet fest): nie in Stufe A
+NUR_ECHT = {n for n in STUFE_C if n not in STUFE_A} | {"merken"}
 
 
 def _test_gedaechtnis() -> None:
@@ -1491,6 +1737,7 @@ def _test_gedaechtnis() -> None:
     shutil.rmtree(basis, ignore_errors=True)
     config.GEDAECHTNIS_ORDNER = basis / "gedaechtnis"
     config.NOTIZEN_ORDNER = basis / "notizen"
+    config.FASSUNGEN_ORDNER = basis / "fassungen"       # 9b: alte Fassungen fuer Rueckgaengig
     config.GEDAECHTNIS_SCHREIBEN = True
     config.PROTOKOLL_ORDNER = Path("data/test_protokoll").resolve()
     # 9a: eigene Einstellungen, frisch mit den Standardwerten. Die echten von Oliver bleiben unberuehrt
@@ -1504,11 +1751,47 @@ def protokoll_seit(t0: float, wer: str | None = None) -> list[str]:
             if zeit >= t0 and (wer is None or w == wer)]
 
 
+ZAEHLER = {"claude": 0, "schreiber": 0}     # 9b: Aufrufe an Claude (Nachrichten an das Gehirn, Schreiber Laeufe)
+FOLGEFRAGE_TEST_S = 4                       # 9b: Folgefragen Fenster in Stufe A (sonst 8 s)
+
+
+def _zaehlen_einrichten() -> None:
+    """9b: zaehlt jede Nachricht an Claude (auch Aufwaermen und Abgabe) und jeden Lauf des Schreibers."""
+    from backend import gedaechtnis
+    from backend.brain import claude_code
+    if getattr(claude_code._ClaudeProzess.fragen, "_gezaehlt", False):
+        return
+    alt_fragen, alt_durchgang = claude_code._ClaudeProzess.fragen, gedaechtnis._durchgang
+
+    def fragen(self, text, modell=None):
+        ZAEHLER["claude"] += 1
+        yield from alt_fragen(self, text, modell)
+
+    def durchgang(auftrag):
+        if config.BRAIN_BACKEND == "claude_code":     # das Testgehirn spielt den Schreiber selbst
+            ZAEHLER["schreiber"] += 1
+        return alt_durchgang(auftrag)
+    fragen._gezaehlt = True
+    claude_code._ClaudeProzess.fragen = fragen
+    gedaechtnis._durchgang = durchgang
+
+
+def _aufrufe() -> int:
+    return ZAEHLER["claude"] + ZAEHLER["schreiber"]
+
+
 async def ablauf(auswahl: list[str]) -> list[tuple[str, bool, str]]:
     from backend import main
+    _zaehlen_einrichten()
     config.AUSGABE_STUMM = True
     config.WS_PORT = PORT
     _test_gedaechtnis()
+    testgehirn = config.BRAIN_BACKEND == "test"
+    if testgehirn:
+        # 9b: Nur Mechanik, darum ein kuerzeres Folgefragen Fenster (Jarvis verhaelt sich sonst gleich). Spart pro
+        # beantworteter Frage 4 s Warten.
+        config.EINSTELLUNGEN_DATEI.parent.mkdir(parents=True, exist_ok=True)
+        config.EINSTELLUNGEN_DATEI.write_text(json.dumps({"folgefrage_s": FOLGEFRAGE_TEST_S}), encoding="utf-8")
     audio.test_modus()
     for name in SAETZE:          # Testsaetze vorab erzeugen
         testsatz(name)
@@ -1517,7 +1800,10 @@ async def ablauf(auswahl: list[str]) -> list[tuple[str, bool, str]]:
     await bereit.wait()
     f = Fenster()
     leser = asyncio.create_task(f.lesen())
-    await asyncio.sleep(10)      # Claude aufwaermen lassen
+    await asyncio.sleep(1 if testgehirn else 10)      # Claude aufwaermen lassen (das Testgehirn braucht das nicht)
+    MESSUNG.clear()
+    MESSUNG.append({"fall": "start", "titel": "Start und Aufwärmen", "dauer": round(time.perf_counter() - START, 1),
+                    "aufrufe": _aufrufe()})
     ergebnisse = []
     for name in auswahl:
         titel, fall, schalter = FAELLE[name]
@@ -1525,6 +1811,7 @@ async def ablauf(auswahl: list[str]) -> list[tuple[str, bool, str]]:
             ergebnisse.append((titel, None, f"uebersprungen, {schalter} ist aus"))
             continue
         print(f"\n--- {titel}")
+        t0, a0 = time.perf_counter(), _aufrufe()
         try:
             ok, text = await asyncio.wait_for(fall(f), 200)
         except Exception as fehler:
@@ -1539,13 +1826,32 @@ async def ablauf(auswahl: list[str]) -> list[tuple[str, bool, str]]:
             print(f"    (Jarvis haengt in Zustand {main.ablauf.jetzt()})")
             ergebnisse.append((f"{titel}: zurueck ins Warten", False, f"haengt in {main.ablauf.jetzt()}"))
         await asyncio.sleep(1)
+        MESSUNG.append({"fall": name, "titel": titel, "ok": ok, "dauer": round(time.perf_counter() - t0, 1),
+                        "aufrufe": _aufrufe() - a0})
+        print(f"    ({MESSUNG[-1]['dauer']} s, {MESSUNG[-1]['aufrufe']} Aufrufe an Claude)")
     leser.cancel()
     jarvis.cancel()
     return ergebnisse
 
 
+START = time.perf_counter()
+MESSUNG: list[dict] = []        # 9b: Dauer und Aufrufe an Claude pro Fall
+
+
+def messung_speichern() -> None:
+    """9b: Dauer und Aufrufe pro Fall nach data/ablauf_messung/ (nicht im Repo), fuer die Tabelle in testliste.md."""
+    ordner = Path("data/ablauf_messung")
+    ordner.mkdir(parents=True, exist_ok=True)
+    gesamt = round(time.perf_counter() - START, 1)
+    daten = {"zeit": time.strftime("%Y-%m-%d %H:%M"), "stufe": STUFE, "gehirn": config.BRAIN_BACKEND, "gesamt_s": gesamt,
+             "aufrufe": sum(m["aufrufe"] for m in MESSUNG), "faelle": MESSUNG}
+    (ordner / f"{time.strftime('%Y%m%d_%H%M%S')}.json").write_text(json.dumps(daten, ensure_ascii=False, indent=1),
+                                                                    encoding="utf-8")
+    print(f"\nGesamt {gesamt} s ({gesamt / 60:.1f} min), {daten['aufrufe']} Aufrufe an Claude")
+
+
 def protokollieren(ergebnisse) -> None:
-    zeilen = [f"\n### Lauf {time.strftime('%Y-%m-%d %H:%M')}\n",
+    zeilen = [f"\n### Lauf {time.strftime('%Y-%m-%d %H:%M')}, Stufe {STUFE}\n",
               f"Einstellungen: Unterbrechen durch Reden {'an' if config.UNTERBRECHEN_DURCH_REDEN else 'aus'}"
               f" (ab {config.UNTERBRECHEN_AB_S} s), Folgefrage {config.FOLGEFRAGE_S} s, Satzende "
               f"{'schlau' if config.SATZENDE_SCHLAU else 'fest ' + str(config.STILLE_MS) + ' ms'}\n",
@@ -1553,32 +1859,84 @@ def protokollieren(ergebnisse) -> None:
     for titel, ok, text in ergebnisse:
         marke = "–" if ok is None else ("OK" if ok else "**FEHLER**")
         zeilen.append(f"| {titel} | {marke} | {_kurz(text).replace('|', '/')} |")
-    inhalt = TESTLISTE.read_text(encoding="utf-8") if TESTLISTE.exists() else "# Testliste\n"
-    if "## Automatische Testläufe" not in inhalt:
-        inhalt += "\n## Automatische Testläufe\n\nErzeugt von `scripts/ablauf_test.py`. Neueste unten.\n"
-    TESTLISTE.write_text(inhalt + "\n".join(zeilen) + "\n", encoding="utf-8")
+    inhalt = TESTLAEUFE.read_text(encoding="utf-8") if TESTLAEUFE.exists() else (
+        "# Automatische Testläufe\n\nErzeugt von `scripts/ablauf_test.py`, neueste unten. Bis 9a standen sie in "
+        "`docs/testliste.md` (alt: `docs/testliste_alt.md`).\n")
+    TESTLAEUFE.write_text(inhalt + "\n".join(zeilen) + "\n", encoding="utf-8")
+
+
+def _wert(name: str) -> str | None:
+    """Liest "--name wert" aus den Argumenten und nimmt beides heraus."""
+    if name not in sys.argv:
+        return None
+    i = sys.argv.index(name)
+    wert = sys.argv[i + 1] if i + 1 < len(sys.argv) else ""
+    del sys.argv[i:i + 2]
+    return wert
+
+
+STUFE = "?"
 
 
 def main() -> None:
+    """Aufruf (9b):
+      --stufe a                    Mechanik mit dem Testgehirn, alle Faelle der Stufe A (ohne Claude)
+      --stufe b                    Grundfaelle mit dem echten Claude
+      --stufe c --gruppe gedaechtnis[,suche,...] [--mal 5]   Modellverhalten, nur die betroffenen Gruppen
+      fall1 fall2                  nur diese Faelle, mit dem Testgehirn (mit --echt: mit dem echten Claude)
+    """
+    global STUFE
     sys.stdout.reconfigure(encoding="utf-8")
     if "--satzende-aus" in sys.argv:          # zum Vergleich: feste Pause wie vorher
         sys.argv.remove("--satzende-aus")
         config.SATZENDE_SCHLAU = False
-    teuer: set[str] = set()
+    echt = "--echt" in sys.argv
+    if echt:
+        sys.argv.remove("--echt")
+    stufe, gruppen, mal = _wert("--stufe"), _wert("--gruppe"), _wert("--mal")
     if "--teuer" in sys.argv:
-        i = sys.argv.index("--teuer")
-        teuer = set(sys.argv[i + 1].split(","))
-        del sys.argv[i:i + 2]
-    auswahl = sys.argv[1:] or [n for n in FAELLE if n not in TEUER or TEUER[n] in teuer]
-    weg = [n for n in FAELLE if n not in auswahl and not sys.argv[1:]]
-    if weg:
-        print(f"Teure Fälle übersprungen (Teil nicht geändert): {', '.join(weg)}")
+        print("--teuer gibt es seit 9b nicht mehr: --stufe c --gruppe ... (siehe docs/entscheidungen.md)")
+        return
+    namen = sys.argv[1:]
+    if stufe == "a":
+        auswahl = namen or STUFE_A
+    elif stufe == "b":
+        auswahl, echt = namen or STUFE_B, True
+    elif stufe == "c":
+        if not gruppen and not namen:
+            print("Stufe C nur mit --gruppe (wahl, verhalten, suche, gedaechtnis, opus), oder mit Namen.")
+            return
+        gewaehlt = set((gruppen or "").split(","))
+        auswahl, echt = namen or [n for n, g in STUFE_C.items() if g in gewaehlt], True
+    elif namen:
+        auswahl = namen
+        stufe = "einzeln"
+    else:
+        print(main.__doc__)
+        return
+    if mal and stufe != "c":
+        print("Wiederholungen (--mal) gibt es nur in Stufe C.")
+        return
+    auswahl = [n for n in auswahl for _ in range(int(mal or 1))]
+    unbekannt = [n for n in auswahl if n not in FAELLE]
+    if unbekannt:
+        print(f"Unbekannte Fälle: {unbekannt}")
+        return
+    if not echt:
+        sinnlos = [n for n in auswahl if n in NUR_ECHT]
+        if sinnlos:
+            print(f"Diese Fälle prüfen das Modell, mit dem Testgehirn sagen sie nichts: {sinnlos}. Mit --echt.")
+            return
+        config.BRAIN_BACKEND = "test"
+    STUFE = f"{stufe} ({'echtes Claude' if echt else 'Testgehirn'})"
+    print(f"Stufe {STUFE}: {len(auswahl)} Fälle")
     ergebnisse = asyncio.run(ablauf(auswahl))
     protokollieren(ergebnisse)
+    messung_speichern()
     print("\n" + "=" * 60)
     for titel, ok, text in ergebnisse:
         print(f"{'–     ' if ok is None else ('OK    ' if ok else 'FEHLER')} {titel}")
-    print(f"\nEingetragen in {TESTLISTE}")
+    print(f"\nEingetragen in {TESTLAEUFE}")
 
 
 if __name__ == "__main__":

@@ -58,6 +58,14 @@ def bei_werkzeug(aufruf: Callable[[str, dict], None] | None) -> None:
     _umsetzung().bei_werkzeug(aufruf)
 
 
+def schreiben(auftrag: str) -> tuple[str, str | None] | None:
+    """9b, neu dazu: Spielt die Umsetzung den Gedaechtnis-Schreiber selbst (das Testgehirn), erledigt sie den
+    Auftrag hier und gibt (Ausgabe, Fehler oder None) zurueck. None heisst: das echte Claude schreibt, wie
+    bisher (gedaechtnis.py startet es selbst)."""
+    eigen = getattr(_umsetzung(), "schreiben", None)
+    return eigen(auftrag) if eigen else None
+
+
 def fragen(text: str, modell: str) -> Iterator[str]:
     """Schickt Text ans Gehirn und liefert die Antwort stueckweise zurueck.
 

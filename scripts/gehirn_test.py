@@ -8,7 +8,7 @@ echt mit Claude (getippt, wie im Fenster), nicht mehr offline gegen Regeln.
   .\\.venv\\Scripts\\python.exe -m scripts.gehirn_test wahl    Wahltest A, 35 eigene Fragen
   .\\.venv\\Scripts\\python.exe -m scripts.gehirn_test echt    Test B: echte Antworten, Zeiten, Ketten ueber einen Wechsel
 
-Die Ergebnisse werden an docs/testliste.md angehaengt.
+Die Ergebnisse werden an docs/testlaeufe.md angehaengt (bis 9a: testliste.md).
 """
 
 import json
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from backend import config
 
-TESTLISTE = Path("docs/testliste.md")
+TESTLISTE = Path("docs/testlaeufe.md")
 H, S = "schnell", "stark"
 
 # Test A: eigene Fragen, Gehirn vorher festgelegt

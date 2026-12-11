@@ -42,6 +42,9 @@ data/test_gedaechtnis/
 data/test_protokoll/
 data/vergleich_6k/
 data/gehirn/
+# 9b: Messungen des Ablauftests (Dauer, Aufrufe) und der Test der Ansichten mit seinen Bildern
+data/ablauf_messung/
+data/test_ansicht/
 
 # App (9a): Fenster Daten von WebView2, Fenster Lage, Olivers Einstellungen
 data/app_webview/
