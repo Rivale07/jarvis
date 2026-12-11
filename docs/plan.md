@@ -196,8 +196,30 @@ Erst funktionieren, dann schön. Der Ablauftest bleibt grün.
 - [x] 9a.6 Hologramm aus der Vorlage, Zustände, Vorschläge sucht und pausiert
 - [x] 9a.7 Kompakte Leiste, Mikro stumm, Bedienung (Klick, Esc, Rechtsklick)
 - [x] 9a.8 Einstellungen (Datei), Editor für Persona und Gedächtnis
-- [ ] 9a.9 Grafikkarte: Ruhe, versteckt, beim Gamen. Messen (gebaut. Messen offen: bei gesperrtem PC zeichnet Windows nichts, nachholen sobald entsperrt)
+- [x] 9a.9 Grafikkarte: Ruhe, versteckt, beim Gamen. Messen (gebaut. Messen offen: bei gesperrtem PC zeichnet Windows nichts, nachholen sobald entsperrt, weiter in 9b.13)
 - [x] 9a.10 Ablauftest erweitert, Schlusslauf, `docs/aufbau.md`, GitHub, Neustart
+
+Von Oliver getestet (2026-12-10): Zustände im Hologramm, Text Wort für Wort ("Huffman" stimmt), Stopp mit Esc, Getippt
+leise, Modellwahl, Leiste, Editor ok. Sucht A "Scanner" und Pausiert A "Gedimmt" gewählt. Spiel nicht getestet.
+
+### 9b Zwölfte Runde (Auftrag vom 2026-12-10): Ablauftest, Vollbild, Design, kleine Funktionen
+Selbständig, ohne Stopp bis zum Schluss. Bei "weiter": beim ersten nicht abgehakten Punkt weitermachen. Ein Commit pro Punkt.
+Der Ablauftest bleibt grün. Oliver ist am PC und entsperrt (Grafikkarte messen, App ansehen).
+- [x] 9b.0 Sicherung `D:\Jarvis-Sicherung\9b`
+- [x] 9b.1 Ablauftest umbauen: heutigen Stand messen, Testgehirn (`config.BRAIN_BACKEND = "test"`), Stufen A, B, C, Tabelle in `docs/testliste.md`, Testregel in `entscheidungen.md` und `CLAUDE.md`
+- [x] 9b.2 Spiel Erkennung zählt nur fremde Last (Hologramm und Spracherkennung), Wechsel mit Grund und Programm im Protokoll
+- [x] 9b.3 Bildrate in Ruhe gleich wie in Bewegung, Wahl "wie der Bildschirm", "in Ruhe" fällt weg
+- [x] 9b.4 Grosse Ansicht fürs Vollbild: maximiert, Fensterknöpfe, Snap, Ränder ziehen, Menü als Symbole
+- [x] 9b.5 Hologramm gross in der Mitte, linke Spalte weg, Gespräch blendet aus, Platz für Canvas
+- [x] 9b.6 Einstellungen als ganze Seite mit Seitenleiste (App, Jarvis, Hologramm mit eigener Vorschau, Persona und Gedächtnis, Log)
+- [x] 9b.7 Design: `docs/design.md`, eigene Bedienelemente, Prüfung "kein Text ausserhalb der Box" (Stufe A), Bilder angesehen
+- [x] 9b.8 Limit und abgelaufene Anmeldung erkennen, anzeigen und einmal sagen
+- [x] 9b.9 Gedächtnis sichtbar: "Gemerkt" mit Änderungen, Rückgängig
+- [x] 9b.10 Quellen unter der Antwort, Kopieren an Antworten und Codeblöcken
+- [x] 9b.11 Persona: Piper liest Zahlen, Uhrzeiten, Daten, Prozent (Vorschlag für Olivers Zeile)
+- [x] 9b.12 Varianten B weg, Sucht A und Pausiert A fest
+- [x] 9b.13 Konzept nachgeführt (Schritt 10, verworfen), Grafikkarte gemessen (60 und 180 Bilder)
+- [ ] 9b.14 Schlusslauf (A komplett, B, C nur Gedächtnis), `aufbau.md`, `konzept_app.md`, GitHub, Neustart
 - [ ] **10. Werkzeuge** PC Steuerung, Output Ordner, Opus für grosse Aufträge im Hintergrund, Werkzeug Ereignisse in der Anzeige.
   Opus: eigener Claude Prozess, Jarvis meldet sich, wenn er fertig ist, und lässt sich währenddessen normal fragen.
   Vorbereitet in Schritt 6: Gehirne als Liste in `config.py`, die Wahl liefert eine Art "sofort" oder später "hintergrund"
